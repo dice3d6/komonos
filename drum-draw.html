@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドラム抽選 - Komonos</title>
+<!-- X などでリンクを貼ったときのカード。画像は絶対 URL でないと読まれないので、公開先を変えたら直す -->
+<meta name="description" content="ドラムを回して、当たった 1 人を画面いっぱいに出すブラウザツール。">
+<meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="ドラム抽選 - Komonos">
+<meta property="og:description" content="ドラムを回して、当たった 1 人を画面いっぱいに出すブラウザツール。">
+<meta property="og:url" content="https://dice3d6.github.io/komonos/drum-draw.html">
+<meta property="og:image" content="https://dice3d6.github.io/komonos/docs/images/ogp.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="トーナメントとグループの、抽選途中の画面">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;overflow:hidden;font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif}
+/* 左: 表示だけの領域。右: 操作パネル（色は固定で、選んだ配色の影響を受けない） */
+#stage{position:relative;flex:1;min-width:0;height:100%}#c{position:absolute;inset:0;width:100%;height:100%}
+#open{position:absolute;top:12px;right:12px;opacity:0;transition:opacity .2s}#stage:hover #open,#open:focus-visible{opacity:.85}#stage:fullscreen #open{display:none}
+#panel{flex:0 0 340px;box-sizing:border-box;height:100%;overflow-y:auto;background:#20242c;color:#e8eaee;border-left:1px solid #000;font-size:14px}
+#panel section{padding:12px 14px;border-top:1px solid #343a46}#panel h2{margin:0 0 8px;font-size:12px;color:#a7adb8}
+#head{position:sticky;top:0;z-index:1;background:#20242c;padding:10px 14px;border-bottom:1px solid #343a46}#head+section{border-top:0}
+#msg{margin:8px 0 0;min-height:1.5em;line-height:1.5;font-size:13px}.note{margin:8px 0 0;font-size:12px;line-height:1.6;color:#a7adb8}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar+.bar{margin-top:8px}
+button{font:inherit;font-weight:bold;padding:7px 12px;border:0;border-radius:6px;background:#d9a441;color:#1b1406;cursor:pointer}
+button.sub{background:#3a414e;color:#e8eaee}button:disabled{opacity:.4;cursor:default}#start{width:100%;padding:11px;font-size:16px}
+input[type=number]{width:58px}input[type=number],select,textarea{font:inherit;background:#171a20;color:inherit;border:1px solid #4a5262;border-radius:4px}select{max-width:100%}
+input[type=color]{width:44px;height:28px;padding:2px;vertical-align:middle;border:1px solid #4a5262;border-radius:4px;background:#171a20;cursor:pointer}
+textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 0}fieldset{border:0;margin:0;padding:0;min-width:0}a{color:inherit}
+:focus-visible{outline:3px solid #ffd37a;outline-offset:1px}body.drag #stage{outline:4px dashed #ffd37a;outline-offset:-8px}[hidden]{display:none!important}
+@media(max-width:820px){body{flex-direction:column}#stage{flex:0 0 60%}#panel{flex:1 1 40%;height:auto;border-left:0}}
+</style></head><body>
+<main id="stage"><canvas id="c"></canvas><button id="open" class="sub" data-en="Control panel" hidden>操作パネル</button></main>
+<aside id="panel" aria-label="操作パネル" data-en-label="Control panel">
+<div id="head"><div class="bar"><button id="hide" class="sub" data-en="Hide (P)">隠す（P）</button><button id="full" class="sub" data-en="Full screen">全画面</button><button id="lang" class="sub"></button></div><div id="msg" role="status"></div></div>
+<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Drum Draw">ドラム抽選</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><p class="note" data-en="The space bar also spins it. Every spin picks from everyone, so the same player can win again.">スペースキーでも回せます。毎回、全員から選びます（同じ人が続けて当たることがあります）。</p></section>
+<section><h2 data-en="Drum">ドラム</h2>
+<div class="bar"><label><span data-en="Direction">向き</span> <select id="dir" autocomplete="off"><option value="slide" data-en="Slides sideways">横に流れる</option><option value="roll" data-en="Rolls vertically">縦に流れる</option></select></label></div>
+<div class="bar"><label title="人数が足りないときは、自動で減ります" data-en-title="Reduced automatically when there are not enough players"><span data-en="Lanes">本数</span> <select id="lanes" autocomplete="off"><option>1</option><option selected>3</option><option>5</option></select></label>
+<label id="lineL"><span data-en="Players shown">並べる人数</span> <select id="line" autocomplete="off"><option>3</option><option selected>5</option><option>7</option></select></label><label id="rollL"><span data-en="Players shown">並べる人数</span> <select id="roll" autocomplete="off"><option>3</option><option>5</option><option>7</option></select></label></div>
+<div class="bar"><label><span data-en="Frame ratio">コマの縦横比</span> <select id="ratio" autocomplete="off"><option value="auto" data-en="Auto">自動</option><option value="1">1 : 1</option><option value="1.3333">4 : 3</option><option value="1.5">3 : 2</option><option value="1.7778">16 : 9</option><option value="2">2 : 1</option><option value="3">3 : 1</option><option value="free" data-en="Custom">自由</option></select></label><span id="ratioFree" hidden><label><span data-en="W">横</span> <input type="number" id="ratioW" min="1" max="99" step="any" value="16"></label> <label><span data-en="H">縦</span> <input type="number" id="ratioH" min="1" max="99" step="any" value="9"></label></span></div>
+<div class="bar"><button id="shuf" class="sub" data-en="Shuffle the drum">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> <span data-en="Shuffle before each spin">回すたびにシャッフル</span></label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> <span data-en="Auto shuffle">自動シャッフル</span></label></div>
+<div class="bar"><label><span data-en="Speed">速さ</span> <select id="speed" autocomplete="off"><option value=".6" data-en="Slow">ゆっくり</option><option value="1" selected data-en="Normal">ふつう</option><option value="1.8" data-en="Fast">はやい</option><option value="3" data-en="Very fast">とてもはやい</option></select></label><label><input type="checkbox" id="snd" autocomplete="off" checked> <span data-en="Sound">音</span></label></div></section>
+<section><h2 data-en="Players">参加者</h2><fieldset id="who"><div class="bar"><label><span data-en="Number">人数</span> <input type="number" id="num" min="2" max="512" autocomplete="off"></label><button id="add" class="sub" data-en="Add images">画像を追加</button><button id="addSample" class="sub" data-en="Add sample images" hidden>見本の画像を付ける</button><button id="clearPics" class="sub" data-en="Remove all images" hidden>画像をすべて外す</button><input type="file" id="file" accept="image/*" multiple hidden></div>
+<textarea id="names" autocomplete="off" spellcheck="false" aria-label="名前（1 行に 1 人・最大 512 人）" data-en-label="Names (one per line, up to 512)"></textarea></fieldset>
+<p class="note" data-en="One name per line, up to 512. An image goes to the player with the same name as its file; if there is none, a player is added. Images stay in your browser and are never uploaded.">1 行に 1 人・最大 512 人。画像は、ファイル名と同じ名前の人に付きます。いなければ、その名前の人を足します。画像はブラウザの中だけで使い、送信しません。</p></section>
+<section><h2 data-en="Colors">配色</h2><div class="bar"><label><span data-en="Background">背景色</span> <input type="color" id="bg" value="#141a24"></label><label><span data-en="Text">文字色</span> <input type="color" id="fg" value="#e9e4d6"></label></div></section>
+<section><h2 data-en="Settings">設定</h2><p class="note" style="margin:0 0 8px" data-en="Settings and names are remembered in this browser, separately from the other tools. Images are not.">設定と名前は、このブラウザに記憶します（ほかの抽選とは別）。画像は記憶しません。</p><button id="setReset" class="sub" data-en="Reset settings">設定を初期値に戻す</button></section>
+</aside>
+<script src="drum.js"></script>
+<script>
+// 言語の決め方と記憶するキーは、index.html・draw.html と同じ
+const query=new URLSearchParams(location.search),english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(query.get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
+const J=(ja,en)=>english?en:ja,$=id=>document.getElementById(id),say=t=>{$('msg').textContent=t};
+document.documentElement.lang=J('ja','en');
+if(english){document.title='Drum Draw - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);for(const e of document.querySelectorAll('[data-en-title]'))e.title=e.dataset.enTitle}
+$('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
+$('lang').onclick=()=>{save();const v=J('en','ja'),u=new URL(location);u.searchParams.delete('lang');try{localStorage.setItem('tournament-lang',v)}catch{u.searchParams.set('lang',v)}u.search=u.search.replace('sample=','sample');location.href=u};
+if(query.has('lang'))$('home').href='index.html?lang='+J('ja','en');
+if(!window.createDrum){say(J('drum.js を読み込めませんでした。drum-draw.html と同じ場所に置いてください','Could not load drum.js. Put it in the same folder as drum-draw.html'));throw new Error('drum.js')}
+
+const W=1200,H=620,VIEW=520,MAXN=512,FONT='px "Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif';   // VIEW: drum.js の寸法が前提にしている舞台の高さ
+const cv=$('c'),cx=cv.getContext('2d'),at={x:600,y:112,w:250,ih:66},C={};
+const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const set={};for(const k of['dir','lanes','line','roll','ratio','ratioW','ratioH'])Object.defineProperty(set,k,{get:()=>$(k).value});
+const kit=createDrum({at,W,set,rnd,snd,font:FONT});
+
+/* ---- 音（その場で合成） ---- */
+let ac=null,lastTick=0;
+function wake(){if(!$('snd').checked)return;try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
+function snd(kind){
+  if(!ac||ac.state!=='running'||!$('snd').checked)return;const t=ac.currentTime;
+  const tone=(f,d,g,type,s=0)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(g,t+s);a.gain.exponentialRampToValueAtTime(.0001,t+s+d);o.connect(a).connect(ac.destination);o.start(t+s);o.stop(t+s+d)};
+  if(kind==='tick'){if(t-lastTick<.035)return;lastTick=t;tone(1500,.025,.035,'square')}
+  if(kind==='win')[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.9:.22,.11,'triangle',i*.15))}
+
+/* ---- 参加者 ---- */
+const P0=J('参加者','Player '),pics=new Map();   // 名前 → 画像 {src, full}
+const lines=()=>$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,MAXN);
+const sampleNames=n=>Array.from({length:n},(_,i)=>P0+(i+1));
+let drum,win=null,go=false,clock=0,sparks=[];   // win: 当たって大きく出ている人 {b, t}、go: シャッフルが終わったら回す
+function rebuild(){
+  let a=lines();while(a.length<2)a.push(P0+(a.length+1));
+  $('num').value=a.length;$('clearPics').hidden=!a.some(n=>pics.has(n));
+  at.ih=a.some(n=>pics.has(n))?108:66;win=null;go=false;sparks=[];
+  drum=kit.make(a.map((name,i)=>({name,pic:pics.get(name),col:`hsl(${Math.round(i*137.5)%360} 52% 40%)`})));
+  say(J(a.length+' 人',a.length+' players'))}
+const makePic=src=>{const k=Math.min(1,640/Math.max(src.width,src.height)),full=document.createElement('canvas');full.width=Math.max(1,src.width*k);full.height=Math.max(1,src.height*k);const g=full.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,full.width,full.height);return{src,full}};
+async function addFiles(files){
+  files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length||busy())return;
+  $('who').disabled=true;loading=true;let a=lines(),bad=0,over=0;if(a.join('\n')===sampleNames(a.length).join('\n')&&!a.some(n=>pics.has(n)))a=[];   // 見本の名前のままなら置き換える
+  for(const f of files){
+    const base=f.name.normalize().replace(/\.[^.]+$/,'').trim()||J('画像','Image');let name=base,i=2;while(a.includes(name)&&pics.has(name))name=base+' '+i++;
+    if(a.length>=MAXN&&!a.includes(name)){over++;continue}
+    const e=new Image();e.src=URL.createObjectURL(f);try{await e.decode();pics.set(name,makePic(e));if(!a.includes(name))a.push(name)}catch{URL.revokeObjectURL(e.src);bad++}}
+  loading=false;if(a.length)$('names').value=a.join('\n');rebuild();save();
+  if(bad||over)say([bad&&J(`${bad} 枚は読み込めませんでした`,`${bad} could not be loaded`),over&&J(`${MAXN} 人を超える ${over} 枚は入れていません`,`${over} skipped (limit ${MAXN})`)].filter(Boolean).join(J('。','. ')))}
+async function addSamples(){
+  if(busy())return;loading=true;
+  try{
+    if(!window.SAMPLE_BACKGROUNDS)await new Promise((ok,ng)=>{const e=document.createElement('script');e.src='samples.js';e.onload=ok;e.onerror=()=>{e.remove();ng()};document.head.append(e)});
+    const B=window.SAMPLE_BACKGROUNDS,a=lines(),im={};
+    for(let i=0;i<a.length;i++){if(pics.has(a[i]))continue;const k=i%B.length;if(!im[k]){im[k]=new Image();im[k].src=B[k].src;await im[k].decode()}
+      let s=im[k];if(i>=B.length){s=document.createElement('canvas');s.width=im[k].width;s.height=im[k].height;const g=s.getContext('2d');g.translate(s.width,0);g.scale(-1,1);g.drawImage(im[k],0,0)}   // 絵より人が多い分は、左右を反転して使う
+      pics.set(a[i],makePic(s))}
+    loading=false;rebuild()
+  }catch{loading=false;say(J('見本の画像を読み込めませんでした。samples.js が同じ場所にあるか確かめてください','Could not load the sample images. Check that samples.js is in the same folder'))}}
+
+/* ---- 抽選の進行 ---- */
+const WAIT=.35,GROW=.6;let loading=false;   // 止まった所を少し見せてから、大きくする
+const busy=()=>loading||go||drum.st==='spin'||!!win&&win.t<WAIT+GROW;
+function start(){
+  if(busy())return;wake();win=null;sparks=[];drum.pick=null;   // 当たった人もドラムに戻し、毎回全員から選ぶ
+  go=true;if($('mixEach').checked)kit.mix(drum);else if(drum.st!=='idle')drum.st='idle';
+  say(J('回しています','Spinning'))}
+function step(dt){
+  clock+=dt;kit.lanes(drum,dt,false);
+  kit.idle(drum,dt,clock,$('mixAuto').checked&&!go&&!win&&drum.st==='idle');
+  if(go&&drum.st==='idle'){go=false;kit.spin(drum,Math.floor(rnd()*drum.list.length),false)}   // 当たる確率は全員同じ
+  const b=kit.step(drum,dt,clock);if(b)win={b,t:0};
+  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT){snd('win');say(J('当たり： ','Winner: ')+win.b.name);
+    if(!calm.matches)for(let i=0;i<150;i++)sparks.push({x:W/2,y:H*.45,vx:(rnd()-.5)*1500,vy:-150-rnd()*650,c:`hsl(${i*47%360} 70% 58%)`,t:0})}}
+  for(const s of sparks){s.t+=dt;s.vy+=700*dt;s.x+=s.vx*dt;s.y+=s.vy*dt}sparks=sparks.filter(s=>s.t<2.5)}
+
+/* ---- 描画 ---- */
+const E=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function draw(){
+  const r=devicePixelRatio||1,w=Math.max(1,Math.round(cv.clientWidth*r)),h=Math.max(1,Math.round(cv.clientHeight*r));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.fillStyle=C.bg;cx.fillRect(0,0,w,h);
+  const s=Math.min(w/W,h/H);cx.setTransform(s,0,0,s,(w-W*s)/2,(h-H*s)/2);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+  const z=kit.zoom(VIEW),cy=kit.slide()?H/2:H-VIEW/2-14;   // 縦は、帯の下端を舞台の下に寄せる
+  cx.save();cx.translate(W/2,cy);cx.scale(z,z);cx.translate(-at.x,-at.y);kit.draw(cx,drum,C,clock);cx.restore();
+  if(win)drawWin(z,cy,w,h);
+  for(const q of sparks){cx.globalAlpha=Math.max(0,1-q.t/2.5);cx.fillStyle=q.c;cx.fillRect(q.x,q.y,10,10)}cx.globalAlpha=1}
+// 当たったコマが、その場から画面いっぱいに広がる。画像は縦横比を変えず、切り取らない
+function drawWin(z,cy,w,h){
+  const b=win.b,q=kit.cell(),o=E((win.t-WAIT)/GROW),mid=(p,v)=>p+(v-p)*o,X=W/2,p=b.pic;
+  cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=.94*o;cx.fillStyle=C.bg;cx.fillRect(0,0,w,h);cx.restore();
+  const a=p?kit.aspect(b):Math.max(2,q.w/q.h),bh=Math.min(p?500:460,1120/a),big={w:bh*a,h:bh},bw=mid(q.w*z,big.w+(p?16:0)),bb=mid(q.h*z,big.h+(p?16:0)),Y=mid(cy,p?H/2-38:H/2);
+  cx.fillStyle=b.col;cx.beginPath();cx.roundRect(X-bw/2,Y-bb/2,bw,bb,mid(4,14));cx.fill();cx.lineWidth=mid(4,7);cx.strokeStyle=C.gold;cx.stroke();
+  if(p){const f=kit.fit(b,q.bw*z,q.bh*z),fw=mid(f.w,big.w),fh=mid(f.h,big.h);cx.imageSmoothingQuality='high';cx.drawImage(o>0?p.src:p.full,X-fw/2,Y-fh/2,fw,fh);
+    cx.globalAlpha=o;cx.fillStyle=C.fg;cx.font='bold 50'+FONT;cx.fillText(b.name,X,H-46,1120);cx.globalAlpha=1}
+  else{cx.fillStyle='#fff';cx.font='bold 100'+FONT;const tw=cx.measureText(b.name).width||1;cx.font='bold '+mid(q.font*z,Math.min(big.h*.5,100*(big.w-90)/tw,190))+FONT;cx.fillText(b.name,X,Y,bw-mid(q.pad*z,60))}}
+
+/* ---- 設定の記憶。見本の画像を試すページ（?sample）の内容は、別に記憶する ---- */
+const SAMPLE=query.has('sample'),SET=(SAMPLE?'sample-':'')+'drum-draw-set',KEEP=['dir','lanes','line','roll','ratio','ratioW','ratioH','mixEach','mixAuto','speed','snd','bg','fg'];
+const val=(k,v)=>{const e=$(k),c=e.type==='checkbox';if(v===undefined)return c?e.checked:e.value;if(c){e.checked=!!v;return}const old=e.value;e.value=v;if(e.value===''||e.type==='number'&&!(+v>0))e.value=old},FIRST=Object.fromEntries(KEEP.map(k=>[k,val(k)]));
+function save(){try{const a=lines();localStorage.setItem(SET,JSON.stringify({...Object.fromEntries(KEEP.map(k=>[k,val(k)])),n:a.length,names:a.join('\n')===sampleNames(a.length).join('\n')?null:a}))}catch{}}   // 見本の名前のままなら人数だけを残し、言語を変えても合うようにする
+function show(){
+  const mixc=(a,b,t)=>'#'+[1,3,5].map(i=>{const p=parseInt(a.slice(i,i+2),16),q=parseInt(b.slice(i,i+2),16);return Math.round(p+(q-p)*t).toString(16).padStart(2,'0')}).join('');
+  Object.assign(C,{bg:$('bg').value,fg:$('fg').value,gold:'#d9a441'});C.frame=mixc(C.bg,C.fg,.35);$('stage').style.background=C.bg;
+  $('lineL').hidden=!kit.slide();$('rollL').hidden=kit.slide();$('ratioFree').hidden=$('ratio').value!=='free'}
+{let o={};try{o=JSON.parse(localStorage.getItem(SET))||{}}catch{}
+  for(const k of KEEP)if(k in o)val(k,o[k]);
+  $('names').value=(Array.isArray(o.names)?o.names:sampleNames(Math.max(2,Math.min(MAXN,Math.floor(o.n)||16)))).join('\n')}
+show();rebuild();
+
+/* ---- 操作 ---- */
+for(const k of KEEP)$(k).addEventListener('input',()=>{show();save()});
+$('start').onclick=start;$('shuf').onclick=()=>{if(!busy()&&!win&&drum.st==='idle')kit.mix(drum)};
+$('names').onchange=()=>{rebuild();save()};
+$('num').onchange=()=>{const n=Math.max(2,Math.min(MAXN,Math.floor(+$('num').value)||2)),a=lines().slice(0,n);while(a.length<n)a.push(P0+(a.length+1));$('names').value=a.join('\n');rebuild();save()};
+$('add').onclick=()=>$('file').click();$('file').onchange=()=>{const f=[...$('file').files];$('file').value='';addFiles(f)};
+$('addSample').hidden=!SAMPLE;$('addSample').onclick=addSamples;
+$('clearPics').onclick=()=>{for(const p of pics.values())if(p.src.src?.startsWith('blob:'))URL.revokeObjectURL(p.src.src);pics.clear();rebuild()};
+$('setReset').onclick=()=>{for(const k of KEEP)val(k,FIRST[k]);show();save();say(J('設定を初期値に戻しました','Settings reset'))};
+const panel=on=>{$('panel').hidden=!on;$('open').hidden=on};$('hide').onclick=()=>{panel(false);$('open').focus()};$('open').onclick=()=>{panel(true);$('hide').focus()};
+$('full').onclick=()=>$('stage').requestFullscreen?.().catch(()=>{});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||e.target.closest?.('input:not([type=checkbox]),textarea,select'))return;
+  if(e.code==='Space'&&!e.target.closest?.('button,a,input')){e.preventDefault();start()}
+  if(e.code==='KeyP')panel($('panel').hidden)});
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');addFiles(e.dataTransfer.files)});
+let last=0;
+function loop(t){const dt=Math.min(.033,Math.max(0,(t-last)/1000))*$('speed').value;last=t;step(dt);draw();
+  $('start').disabled=busy();$('who').disabled=busy();$('shuf').disabled=busy()||!!win||drum.st!=='idle'||$('mixAuto').checked;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>

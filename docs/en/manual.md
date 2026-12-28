@@ -2,10 +2,11 @@
 
 [日本語](../manual.md)
 
-How to use “Tournament Draw” and “Group Box Draw”.
+How to use “Tournament Draw”, “Group Box Draw” and “Drum Draw”.
 
 - **Tournament Draw** — Draws a knockout tournament for 2 to 512 players and records the results
 - **Group Box Draw** — Splits players into groups ([Group Box Draw](#group-box-draw))
+- **Drum Draw** — Spins the drum to pick one player ([Drum Draw](#drum-draw))
 
 - Just open it in a browser (to get the files, see [Getting started](install.md))
 - Choose one on the contents page (`index.html`) and press “Open”. “← Contents” in the control panel takes you back
@@ -357,6 +358,23 @@ When the podium appears:
 - **Videos and screenshots** — For the open stage. A stage that only merged groups has no draw, so screenshots only
 - **＊ and redraws** — Only those of the open stage
 
+## Drum Draw
+
+A draw with just the drum. The winner fills the whole screen.
+
+1. Under “Players”, write one name per line (2 to 512 players)
+2. Press “Spin the drum” or the space bar
+3. Spin again to pick the next one
+
+![The Drum Draw screen](images/drum_draw.jpg)
+
+- Every spin picks from everyone, so the same player can win again
+- There is no list of past winners, no video export and no saving to a file
+- An image goes to the player with the same name as its file; if there is none, a player is added
+- Direction, lanes, players shown, frame ratio and shuffling work as in Tournament Draw
+- Names and settings are remembered separately from the other draws. Images are not remembered
+- Press P to hide the control panel
+
 ## Matchup overview
 
 When the draw is complete, every matchup appears automatically in an “A VS B” box (also after “Draw the rest at once”).
@@ -569,6 +587,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from the single file `draw.html` (opened directly, it is Tournament Draw). Everything works without the internet, including video export
+- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Drum Draw needs `drum-draw.html` and `drum.js`. Everything works without the internet, including video export
 - To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported
