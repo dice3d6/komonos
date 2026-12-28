@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>時計とタイマー - Komonos</title>
+<!-- X などでリンクを貼ったときのカード。画像は絶対 URL でないと読まれないので、公開先を変えたら直す -->
+<meta name="description" content="時刻・カウントダウン・目標時刻までの残り・ストップウォッチを大きく出す、配信とイベント向けのブラウザツール。">
+<meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="時計とタイマー - Komonos">
+<meta property="og:description" content="時刻・カウントダウン・目標時刻までの残り・ストップウォッチを大きく出す、配信とイベント向けのブラウザツール。">
+<meta property="og:url" content="https://dice3d6.github.io/komonos/clock-timer.html">
+<meta property="og:image" content="https://dice3d6.github.io/komonos/docs/images/ogp.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="トーナメントとグループの、抽選途中の画面">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f7f2;color:#1c2b22;font:15px/1.6 'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif}
+#main{display:flex;flex-wrap:wrap;align-items:flex-start}
+/* OBS で切り取る範囲。左上に固定し、操作部品を重ねない */
+#stage{position:relative;flex:none;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:pre;font-family:system-ui,'Segoe UI','Hiragino Sans',Meiryo,sans-serif;font-variant-numeric:tabular-nums;line-height:1.15}
+#time{font-weight:800;line-height:1.05}#time small{font-size:.36em;font-weight:700}
+#label,#sub{font-weight:700}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.blink #time{animation:blink 1s steps(1) 6}
+@keyframes blink{50%{opacity:0}}
+#panel{flex:1 1 300px;min-width:0;padding:14px 16px}
+#panel h2{margin:16px 0 4px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+button,select,input{font:inherit;color:inherit}
+button{padding:5px 12px;border:1px solid #8aa394;border-radius:6px;background:#fff;cursor:pointer}
+#modes button{flex:1 1 130px;padding:9px 8px;font-weight:bold}
+#modes [aria-pressed=true]{background:#23774a;border-color:#23774a;color:#fff}
+#go{padding:9px 30px;border-color:#23774a;background:#23774a;color:#fff;font-size:18px;font-weight:bold}
+input[type=number]{width:62px}input[type=number],input[type=time],input[type=text],select{padding:4px 8px;border:1px solid #8aa394;border-radius:6px;background:#fff}
+#text{flex:1;min-width:140px}
+#note{min-height:1.6em;font-size:14px}
+#home{color:#1d6b41;margin-right:auto}
+:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.blink #time{animation:none}}
+</style></head><body>
+<div id="main">
+  <div id="stage"><div id="label"></div><div id="time" role="timer"></div><div id="sub"></div><canvas id="confetti" hidden></canvas></div>
+  <div id="panel">
+    <div class="row"><a id="home" href="index.html" data-en="← Contents">← 目次</a><button id="lang" type="button"></button></div>
+    <div class="row" id="modes">
+      <button type="button" data-mode="clock" data-en="Clock">時刻</button><button type="button" data-mode="down" data-en="Countdown">カウントダウン</button>
+      <button type="button" data-mode="until" data-en="Until a time">目標時刻まで</button><button type="button" data-mode="up" data-en="Stopwatch">ストップウォッチ</button>
+    </div>
+    <div class="row" data-for="down" id="presets"></div>
+    <div class="row" data-for="down"><label><input id="dh" type="number" min="0" max="99"> <span data-en="h">時間</span></label><label><input id="dm" type="number" min="0" max="59"> <span data-en="min">分</span></label><label><input id="ds" type="number" min="0" max="59"> <span data-en="s">秒</span></label></div>
+    <div class="row" data-for="until"><label><input id="at" type="time"> <span data-en="target time">まで</span></label></div>
+    <div class="row" data-for="down until up"><button id="go" type="button"></button><button id="reset" type="button" data-en="Reset (R)">最初に戻す（R）</button></div>
+    <div class="row" data-for="down"><button id="plus" type="button" data-en="+1 min">1 分足す</button><button id="minus" type="button" data-en="−1 min">1 分引く</button></div>
+    <div id="note" role="status"></div>
+    <h2 data-en="Display">表示</h2>
+    <div class="row"><label for="text" data-en="Text above">上の文字</label><input id="text" type="text" maxlength="60" placeholder="休憩中"></div>
+    <div class="row" data-for="clock down until up">
+      <label><input id="h12" type="checkbox"> <span data-en="12-hour">12 時間表示</span></label>
+      <label><input id="sec" type="checkbox"> <span data-en="Clock seconds">時刻の秒</span></label>
+      <label data-for="clock"><input id="date" type="checkbox"> <span data-en="Date">日付</span></label>
+      <label data-for="down until up"><input id="now" type="checkbox"> <span data-en="Current time below">今の時刻を添える</span></label>
+    </div>
+    <div class="row"><label><span data-en="Text">文字</span> <input id="fg" type="color"></label><label><span data-en="Background">背景</span> <input id="bg" type="color"></label><label><span data-en="Text size">文字の大きさ</span> <input id="scale" type="range" min="25" max="100"></label></div>
+    <div class="row"><label><span data-en="Area">領域</span> <select id="size"><option>1280×720</option><option>1920×1080</option><option>960×540</option><option>960×240</option></select></label></div>
+    <div data-for="down until">
+      <h2 data-en="When time is up">終わったとき</h2>
+      <div class="row">
+        <select id="over" aria-label="0 になった後" data-en-label="After zero"><option value="stop" data-en="Stop at 0">0 で止める</option><option value="count" data-en="Keep counting (+)">超えた時間を数える</option></select>
+        <select id="fx" aria-label="演出" data-en-label="Effect"><option value="blink" data-en="Blink">点滅</option><option value="confetti" data-en="Confetti">紙吹雪</option><option value="none" data-en="No effect">演出なし</option></select>
+        <label><input id="snd" type="checkbox"> <span data-en="Chime">チャイム</span></label><button id="try" type="button" data-en="Test">試す</button>
+      </div>
+      <div class="row"><label><input id="warn" type="checkbox"> <span data-en="Change color at 1 min and 10 s left">残り 1 分と 10 秒で色を変える</span></label></div>
+    </div>
+    <div class="row"><button id="pop" type="button" data-en="Pop out">小窓に移す</button><button id="hide" type="button" data-en="Hide the panel (P)">パネルを隠す（P）</button></div>
+  </div>
+</div>
+<script>
+// 操作パネルは小窓（別の文書）へ移ることがあるので、要素は最初に全部覚えておく
+const EL=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e])),$=id=>EL[id];
+// 言語の決め方と記憶するキーは、index.html・draw.html と同じ
+const query=new URLSearchParams(location.search),english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(query.get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
+const J=(ja,en)=>english?en:ja;
+document.documentElement.lang=J('ja','en');
+if(english){document.title='Clock & Timer - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);$('text').placeholder='On a break'}
+if(query.has('lang'))$('home').href='index.html?lang='+J('ja','en');
+$('home').onclick=e=>{e.preventDefault();location.href=$('home').getAttribute('href')};
+$('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
+$('lang').onclick=()=>{const v=J('en','ja'),u=new URL(location);u.searchParams.delete('lang');try{localStorage.setItem('tournament-lang',v)}catch{u.searchParams.set('lang',v)}location.href=u};
+
+// ---- 設定と、動いているタイマー。残りは数えずに、終わる時刻（始めた時刻）から毎回求める ----
+const KEY='clock-timer-set',MIN=60000,MODES=['clock','down','until','up'];
+const CHECKS=['h12','sec','date','now','snd','warn'],VALUES=['text','fg','bg','size','over','fx'];
+let st={mode:'clock',h12:false,sec:true,date:true,now:true,snd:true,warn:true,text:'',fg:'#ffffff',bg:'#111a2b',size:'1280×720',over:'stop',fx:'blink',scale:80,dur:5*MIN,at:'20:00',
+  down:{end:null,left:null},until:{end:null},up:{start:null,acc:0},fired:{down:false,until:false}};
+// 記憶は、型が初めの値と同じものだけ使う。null は「動いていない」
+(()=>{let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(!o||typeof o!=='object')return;
+  const num=v=>v===null||Number.isFinite(v);
+  for(const k in st){const v=o[k];if(v===undefined||v===null)continue;
+    if(typeof st[k]==='object'){for(const q in st[k])if(typeof st[k][q]==='boolean'?typeof v[q]==='boolean':q==='acc'?Number.isFinite(v[q]):num(v[q]))st[k][q]=v[q]}
+    else if(typeof v===typeof st[k]&&(typeof v!=='number'||Number.isFinite(v)))st[k]=v}
+  if(!MODES.includes(st.mode))st.mode='clock';
+  for(const k of ['size','over','fx'])if(![...$(k).options].some(e=>e.value===st[k]))st[k]=$(k).options[0].value})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const counting=()=>st.mode==='down'||st.mode==='until';
+const running=()=>st.mode==='up'?st.up.start!==null:counting()&&st[st.mode].end!==null;
+const target=()=>{const[h,m]=st.at.split(':').map(Number),d=new Date(Date.now());d.setHours(h||0,m||0,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);return d};
+// 残り（超えたら負）。動いていなければ、始めたときの長さ
+function left(){const t=Date.now();return st.mode==='down'?(st.down.end!==null?st.down.end-t:st.down.left??st.dur):(st.until.end??target().getTime())-t}
+const elapsed=()=>st.up.acc+(st.up.start!==null?Date.now()-st.up.start:0);
+const over=()=>counting()&&running()&&left()<=0;
+
+function toggle(){
+  audio();const t=Date.now();
+  if(st.mode==='clock')return;
+  if(st.mode==='up')st.up=st.up.start!==null?{start:null,acc:elapsed()}:{start:t,acc:st.up.acc};
+  else if(st.mode==='until')st.until.end=st.until.end!==null?null:target().getTime();
+  else if(over())st.down={end:null,left:null};
+  else if(st.down.end!==null)st.down={end:null,left:left()};
+  else if(left()>0)st.down={end:t+left(),left:null};
+  if(counting())st.fired[st.mode]=false;
+  quiet();save();render();
+}
+function reset(){if(st.mode==='up')st.up={start:null,acc:0};else if(counting()){st[st.mode]=st.mode==='down'?{end:null,left:null}:{end:null};st.fired[st.mode]=false}quiet();save();render()}
+function begin(ms){audio();st.dur=ms;st.down={end:Date.now()+ms,left:null};st.fired.down=false;quiet();save();render()}
+function shift(ms){
+  const t=Date.now(),d=st.down,cap=x=>Math.min(100*60*MIN-1000,Math.max(0,x));
+  if(d.end!==null)d.end=t+cap(Math.max(0,d.end-t)+ms);
+  else if(d.left!==null)d.left=cap(d.left+ms);
+  else st.dur=cap(st.dur+ms);
+  if(ms>0){st.fired.down=false;quiet()}save();render();
+}
+
+// ---- 表示 ----
+const z=n=>String(n).padStart(2,'0');
+const hms=s=>(s>=3600?Math.floor(s/3600)+':'+z(Math.floor(s/60)%60):z(Math.floor(s/60)))+':'+z(s%60);
+function clock(){const d=new Date(Date.now()),h=d.getHours(),tail=':'+z(d.getMinutes())+(st.sec?':'+z(d.getSeconds()):'');return st.h12?[J(h<12?'午前 ':'午後 ',''),(h%12||12)+tail,J('',h<12?' AM':' PM')]:['',z(h)+tail,'']}
+const dateText=()=>new Intl.DateTimeFormat(J('ja-JP','en-US'),{month:'long',day:'numeric',weekday:'short'}).format(new Date(Date.now()));
+function main(){
+  if(st.mode==='clock')return clock();
+  if(st.mode==='up')return['',hms(Math.floor(elapsed()/1000)),''];
+  const l=left();return['',l>0?hms(Math.ceil(l/1000)):st.over==='count'&&running()?'+'+hms(Math.floor(-l/1000)):hms(0),''];
+}
+const dims=()=>st.size.split('×').map(Number);
+const put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+let shown='',shape='',view='';
+function draw(){
+  const[a,b,c]=main(),key=[a,b,c].join('|');
+  if(key!==shown){shown=key;const s=t=>{const e=document.createElement('small');e.textContent=t;return e};$('time').replaceChildren(...[a&&s(a),b,c&&s(c)].filter(Boolean))}
+  put($('label'),st.text);put($('sub'),st.mode==='clock'?(st.date?dateText():''):st.now?clock().join(''):'');
+  $('label').hidden=!st.text;$('sub').hidden=!$('sub').textContent;
+  const sec=Math.ceil(left()/1000),total=st.mode==='down'?st.dur:Infinity;
+  $('time').style.color=st.warn&&counting()&&running()?(sec<=10?'#ff4d4d':sec<=60&&total>MIN?'#ffb000':''):'';
+  // 桁や文字が変わったときだけ、大きさを合わせ直す
+  const f=[key,$('label').textContent,$('sub').textContent].join('|').replace(/\d/g,'0')+st.size+st.scale;if(f!==shape){shape=f;fit()}
+  if(over()&&!st.fired[st.mode]){st.fired[st.mode]=true;save();if(left()>-3000)finish()}
+  // ボタンや案内は、状態が変わったときだけ直す
+  const v=[st.mode,running(),over(),audioOff(),tomorrow()].join();if(v!==view){view=v;buttons()}
+}
+function fit(){
+  const[w,h]=dims(),parts=[$('label'),$('time'),$('sub')],on=parts.filter(e=>!e.hidden);
+  for(const e of parts)e.style.fontSize='100px';
+  const wide=Object.fromEntries(on.map(e=>{const r=document.createRange();r.selectNodeContents(e);return[e.id,r.getBoundingClientRect().width/100||.01]}));
+  const size=st.scale/100*Math.min(w*.94/wide.time,h*.94/(1.05+(on.length-1)*.29));
+  $('time').style.fontSize=size+'px';
+  for(const e of on)if(e!==$('time'))e.style.fontSize=Math.min(size*.25,w*.94/wide[e.id])+'px';
+}
+const tomorrow=()=>st.mode==='until'&&!over()&&new Date(st.until.end??target()).getDate()!==new Date(Date.now()).getDate();
+function buttons(){
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===st.mode);
+  for(const e of $('panel').querySelectorAll('[data-for]'))e.hidden=!e.dataset.for.split(' ').includes(st.mode);
+  $('go').textContent=over()?J('終わる','Done'):running()?(st.mode==='until'?J('やめる','Cancel'):J('一時停止','Pause')):st.mode==='down'&&st.down.left!==null||st.mode==='up'&&st.up.acc?J('再開','Resume'):J('開始','Start');
+  $('note').textContent=(tomorrow()?J('明日の時刻までを数えます。','Counting to that time tomorrow. '):'')+(audioOff()?J('チャイムを鳴らすには、このページのどこかを 1 回押してください。','Click anywhere on this page once to allow the chime.'):st.mode==='clock'?'':J('スペースキーでも操作できます。','You can also use the space bar.'));
+}
+const pin=()=>Object.assign($('stage').style,$('main').clientWidth>=dims()[0]+300?{position:'sticky',top:0}:{position:'relative',top:''});
+function render(){
+  const[w,h]=dims();Object.assign($('stage').style,{width:w+'px',height:h+'px',background:st.bg,color:st.fg});
+  for(const k of CHECKS)$(k).checked=st[k];for(const k of VALUES)if($(k).value!==st[k])$(k).value=st[k];
+  $('scale').value=st.scale;$('at').value=st.at;
+  const s=Math.round(st.dur/1000);for(const[k,v]of[['dh',Math.floor(s/3600)],['dm',Math.floor(s/60)%60],['ds',s%60]])if(+$(k).value!==v||$(k).value==='')$(k).value=v;
+  view='';pin();draw();
+}
+
+// ---- 終わったとき ----
+let ac=null,raf=0,blinkOff=0;
+function audio(){try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
+const audioOff=()=>st.snd&&counting()&&running()&&!over()&&ac?.state!=='running';
+function chime(){audio();if(!ac)return;[[784,0],[659.3,.35],[523.3,.7],[1046.5,1.15]].forEach(([f,at])=>{const t=ac.currentTime+.05+at,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+1.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.4)})}
+function quiet(){$('stage').classList.remove('blink');clearTimeout(blinkOff);cancelAnimationFrame(raf);$('confetti').hidden=true}
+function finish(){
+  quiet();if(st.snd)chime();
+  if(st.fx==='blink'){void $('stage').offsetWidth;$('stage').classList.add('blink');blinkOff=setTimeout(quiet,6000)}
+  if(st.fx==='confetti'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)confetti();
+}
+function confetti(){
+  const c=$('confetti'),[w,h]=dims(),g=c.getContext('2d'),u=h/720,ps=[],col=['#ff4d6d','#ffd23f','#3bceac','#4d9de0','#ff8c42','#c77dff','#fff'];c.width=w;c.height=h;c.hidden=false;
+  for(let i=0;i<260;i++){const side=i%2,a=(-62+(Math.random()-.5)*44)*Math.PI/180,s=(500+Math.random()*1000)*u;ps.push({x:side?w:0,y:h*1.02,vx:Math.cos(a)*s*(side?-1:1)*Math.max(1,w/h/1.8),vy:Math.sin(a)*s,at:(i%4>1?.8:0)+Math.random()*.08,w:(7+Math.random()*9)*u,h:(4+Math.random()*7)*u,r:Math.random()*6,vr:(Math.random()-.5)*14,f:Math.random()*6,c:col[i%col.length]})}
+  let last=0,t0=0;const step=now=>{t0||=now;const t=(now-t0)/1000,dt=Math.min(.05,last?t-last:0);last=t;g.clearRect(0,0,w,h);
+    for(const p of ps){if(t<p.at)continue;const d=Math.exp(-1.5*dt);p.vx*=d;p.vy=p.vy*d+620*u*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.scale(1,Math.cos(t*9+p.f));g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}
+    if(t<5)raf=requestAnimationFrame(step);else c.hidden=true};
+  raf=requestAnimationFrame(step);
+}
+
+// ---- 操作 ----
+for(const m of [1,3,5,10,15,30]){const b=document.createElement('button');b.type='button';b.textContent=J(m+' 分',m+' min');b.onclick=()=>begin(m*MIN);$('presets').append(b)}
+for(const b of $('modes').children)b.onclick=()=>{st.mode=b.dataset.mode;quiet();save();render()};
+for(const k of CHECKS)$(k).onchange=()=>{st[k]=$(k).checked;save();render()};
+for(const k of VALUES)$(k).oninput=()=>{st[k]=$(k).value;save();render()};
+$('scale').oninput=()=>{st.scale=+$('scale').value;save();draw()};
+// 長さと目標時刻を変えたら、動いているタイマーは止めて、新しい値から始める用意をする
+for(const k of ['dh','dm','ds'])$(k).onchange=()=>{const n=(id,max)=>Math.min(max,Math.max(0,Math.floor(+$(id).value||0)));st.dur=(n('dh',99)*3600+n('dm',59)*60+n('ds',59))*1000;reset()};
+$('at').onchange=()=>{if($('at').value){st.at=$('at').value;reset()}};
+$('go').onclick=toggle;$('reset').onclick=reset;$('plus').onclick=()=>shift(MIN);$('minus').onclick=()=>shift(-MIN);$('try').onclick=finish;
+const hidePanel=v=>{$('panel').hidden=v??!$('panel').hidden;pin()};
+$('hide').onclick=()=>hidePanel(true);$('stage').onclick=()=>{if($('panel').hidden)hidePanel(false)};
+function keys(e){
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.target.closest?.('select,input:not([type=range])'))return;
+  const k=e.key.toLowerCase();
+  if(k===' '){if(e.target.closest?.('button,a'))return;e.preventDefault();toggle()}else if(k==='r')reset();else if(k==='p'&&$('panel').ownerDocument===document)hidePanel();
+}
+// マウスで押した部品に焦点を残さない。残ると、スペースキーがタイマーではなくその部品に効く
+const press=e=>{audio();if(e.detail>0){const b=e.target.closest?.('button,input[type=checkbox]');b?.blur()}};
+for(const w of [window]){w.addEventListener('keydown',keys);w.addEventListener('click',press)}
+addEventListener('resize',pin);
+$('pop').hidden=!('documentPictureInPicture'in window);
+$('pop').onclick=async()=>{
+  if(documentPictureInPicture.window){documentPictureInPicture.window.close();return}
+  const w=await documentPictureInPicture.requestWindow({width:380,height:640});
+  w.document.documentElement.lang=document.documentElement.lang;w.document.title=document.title;w.document.head.append(document.querySelector('style').cloneNode(true));w.document.body.append($('panel'));
+  w.addEventListener('keydown',keys);w.addEventListener('click',press);$('pop').textContent=J('元に戻す','Put back');$('hide').hidden=true;pin();
+  w.addEventListener('pagehide',()=>{$('main').append($('panel'));$('pop').textContent=J('小窓に移す','Pop out');$('hide').hidden=false;pin()});
+};
+render();setInterval(draw,100);
+</script></body></html>

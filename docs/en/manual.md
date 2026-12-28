@@ -2,12 +2,13 @@
 
 [日本語](../manual.md)
 
-How to use “Tournament Draw”, “Group Box Draw”, “Drum Pickup” and “Dice”.
+How to use “Tournament Draw”, “Group Box Draw”, “Drum Pickup”, “Dice” and “Clock & Timer”.
 
 - **Tournament Draw** — Draws a knockout tournament for 2 to 512 players and records the results
 - **Group Box Draw** — Splits players into groups ([Group Box Draw](#group-box-draw))
 - **Drum Pickup** — Spins the drum to pick one item ([Drum Pickup](#drum-pickup))
 - **Dice** — Rolls dice with words or numbers ([Dice](#dice))
+- **Clock & Timer** — Shows the time or the time left in large digits ([Clock & Timer](#clock--timer))
 
 - Just open it in a browser (to get the files, see [Getting started](install.md))
 - Choose one on the contents page (`index.html`) and press “Open”. “← Contents” in the control panel takes you back
@@ -402,6 +403,31 @@ Rolls dice. Write names or topics on the faces, or use number dice.
 - “Pop out” moves the controls to a small separate window, leaving only the dice and the result on the main screen
 - The last 12 results are listed below. They are cleared when you change the kind or number, or reopen the page
 - The kind, number, words and sound setting are remembered in this browser
+
+## Clock & Timer
+
+Shows the time or the time left in large digits, for breaks, waiting screens and streams.
+
+![The Clock & Timer screen](images/clock.jpg)
+
+- **Clock** — The current time and date. You can use the 12-hour format or leave out the seconds
+- **Countdown** — The 1 to 30 min buttons start right away. For other lengths, enter hours, minutes and seconds and press “Start”
+  - “+1 min” and “−1 min” work while it is running
+- **Until a time** — Enter a time and press “Start”. A time that has already passed means tomorrow
+- **Stopwatch** — Counts up from 0
+- “Text above” puts words such as “On a break” above the digits. The current time can be shown below a timer
+- At 0 it blinks or throws confetti, with a chime. With “Keep counting (+)”, it shows how far over you are, such as “+01:12”
+- Timers carry on after you reopen the page, and keep running when you switch to another kind
+  - You are alerted at 0 only while that kind is on the screen
+- The time follows the clock of your computer
+
+Keys: Space starts and pauses, R resets, P hides the panel (click the screen to bring it back).
+
+With OBS and other streaming tools:
+
+- The controls never overlap the display area. Crop to that area
+- With a green background, you can key it out and lay the digits over other video
+- If other windows cover the browser window completely, the display may stop updating. Keep part of it visible
 
 ## Matchup overview
 
