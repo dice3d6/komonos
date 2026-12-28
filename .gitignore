@@ -1,0 +1,14 @@
+# 一時ファイル
+tmp/
+
+# 環境変数（秘密情報を含みうる）
+.env
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+
+# 環境依存のローカル設定
+*.local.md
