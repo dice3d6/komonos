@@ -31,15 +31,16 @@ footer{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:32px;font-size:14px}
 <main><ul id="list"></ul></main>
 <footer id="foot"></footer>
 </div>
-<noscript><p><a href="tournament-draw.html">Tournament Draw</a> / <a href="group-box-draw.html">Group Box Draw</a></p></noscript>
+<noscript><p><a href="tournament-draw.html">Tournament Draw</a> / <a href="group-box-draw.html">Group Box Draw</a> / <a href="video-switcher.html">Video Switcher</a></p></noscript>
 <script>
 // 言語の決め方と記憶するキーは、draw.html と同じ
 const english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(new URLSearchParams(location.search).get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
 const J=(ja,en)=>english?en:ja,$=id=>document.getElementById(id);
-// コンテンツを増やすときは、ここに 1 件足す。画像は docs/images/ と docs/en/images/ に同じ名前で置く
+// コンテンツを増やすときは、ここに 1 件足す。画像は docs/images/ と docs/en/images/ に同じ名前で置く。見本の画像がないものは noSample を付ける
 const LIST=[
   {page:'tournament-draw.html',img:'draw.png',name:J('トーナメント抽選','Tournament Draw'),text:J('抽選で対戦の組み合わせを決め、トーナメント表で勝敗を記録します。','Draws the matchups and records the results on the bracket.')},
   {page:'group-box-draw.html',img:'group_any.jpg',name:J('グループ抽選','Group Box Draw'),text:J('抽選で参加者をグループに分けます。勝ち抜けを選んで次のラウンドへ進め、最後は表彰台で順位を付けられます。','Splits players into groups. Pick who advances to the next stage, and rank everyone on the podium at the end.')},
+  {page:'video-switcher.html',img:'switcher.jpg',noSample:true,name:J('動画スイッチャー（試作）','Video Switcher (prototype)'),text:J('用意した動画をボタンで切り替えて、1 つの領域に流します。クラッカーなどのリアクションも出せます。OBS で切り取って配信に使えます。','Switches between your videos in a single area at the press of a button, with reactions such as party poppers. Made to be cropped in OBS. Japanese only for now.')},
 ];
 // 記憶できないブラウザでも選んだ言語で開けるように、アドレスで指定されていれば次のページにも渡す
 const given=new URLSearchParams(location.search).has('lang')?'lang='+J('ja','en'):'',to=(p,...q)=>{q=[...q,given].filter(Boolean);return p+(q.length?'?'+q.join('&'):'')};
@@ -49,7 +50,7 @@ $('lead').textContent=J('抽選とイベントに使う、ブラウザの小物�
 for(const c of LIST){
   const li=document.createElement('li'),im=new Image(),d=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p'),go=document.createElement('div'),open=link(to(c.page),J('開く','Open')),tryit=link(to(c.page,'sample'),J('見本の画像で試す','Try with sample images'));
   im.src=J('docs/images/','docs/en/images/')+c.img;im.alt='';h.textContent=c.name;p.textContent=c.text;open.setAttribute('aria-label',J(c.name+'を開く','Open '+c.name));tryit.setAttribute('aria-label',J(c.name+'を見本の画像で試す','Try '+c.name+' with sample images'));
-  d.className='txt';go.className='go';go.append(open,tryit);d.append(h,p,go);li.append(im,d);$('list').append(li)}
+  d.className='txt';go.className='go';go.append(open,...(c.noSample?[]:[tryit]));d.append(h,p,go);li.append(im,d);$('list').append(li)}
 // 文書ページはファイルを直接開いた状態では表示できないので、そのときは公開先を開く
 const docs=(location.protocol==='file:'?'https://dice3d6.github.io/komonos/':'')+'docs/#/';
 $('foot').append(link(docs+J('docs/manual','docs/en/manual'),J('使い方','Manual')),link(docs+J('docs/install','docs/en/install'),J('導入方法','Getting started')),link('https://github.com/dice3d6/komonos',J('ソースコード','Source code')));
