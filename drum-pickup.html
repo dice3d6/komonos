@@ -40,7 +40,7 @@ textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 
 <div class="bar"><label><span data-en="Frame ratio">コマの縦横比</span> <select id="ratio" autocomplete="off"><option value="auto" data-en="Auto">自動</option><option value="1">1 : 1</option><option value="1.3333">4 : 3</option><option value="1.5">3 : 2</option><option value="1.7778">16 : 9</option><option value="2">2 : 1</option><option value="3">3 : 1</option><option value="free" data-en="Custom">自由</option></select></label><span id="ratioFree" hidden><label><span data-en="W">横</span> <input type="number" id="ratioW" min="1" max="99" step="any" value="16"></label> <label><span data-en="H">縦</span> <input type="number" id="ratioH" min="1" max="99" step="any" value="9"></label></span></div>
 <div class="bar"><button id="shuf" class="sub" data-en="Shuffle the drum">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> <span data-en="Shuffle before each spin">回すたびにシャッフル</span></label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> <span data-en="Auto shuffle">自動シャッフル</span></label></div>
 <div class="bar"><label><span data-en="Speed">速さ</span> <select id="speed" autocomplete="off"><option value=".6" data-en="Slow">ゆっくり</option><option value="1" selected data-en="Normal">ふつう</option><option value="1.8" data-en="Fast">はやい</option><option value="3" data-en="Very fast">とてもはやい</option></select></label><label><input type="checkbox" id="snd" autocomplete="off" checked> <span data-en="Sound">音</span></label></div></section>
-<section><h2 data-en="Items">項目</h2><fieldset id="who"><div class="bar"><label><span data-en="Number">数</span> <input type="number" id="num" min="2" max="512" autocomplete="off"></label><button id="add" class="sub" data-en="Add images">画像を追加</button><button id="addSample" class="sub" data-en="Add sample images" hidden>見本の画像を付ける</button><button id="clearPics" class="sub" data-en="Remove all images" hidden>画像をすべて外す</button><input type="file" id="file" accept="image/*" multiple hidden></div>
+<section><h2 data-en="Items">項目</h2><fieldset id="who"><div class="bar"><label><span data-en="Number">数</span> <input type="number" id="num" min="2" max="512" autocomplete="off"></label><button id="topics" data-en="Load the 100 topics" hidden>お題 100 個を入れる</button><button id="add" class="sub" data-en="Add images">画像を追加</button><button id="addSample" class="sub" data-en="Add sample images" hidden>見本の画像を付ける</button><button id="clearPics" class="sub" data-en="Remove all images" hidden>画像をすべて外す</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <textarea id="names" autocomplete="off" spellcheck="false" aria-label="項目（1 行に 1 つ・最大 512 個）" data-en-label="Items (one per line, up to 512)"></textarea></fieldset>
 <p class="note" data-en="One item per line, up to 512. Names, topics, anything works. An image goes to the item with the same name as its file; if there is none, an item is added. Images stay in your browser and are never uploaded.">1 行に 1 つ・最大 512 個。お題でも、人の名前でも入れられます。画像は、ファイル名と同じ名前の項目に付きます。なければ、その名前の項目を足します。画像はブラウザの中だけで使い、送信しません。</p></section>
 <section><h2 data-en="Colors">配色</h2><div class="bar"><label><span data-en="Background">背景色</span> <input type="color" id="bg" value="#141a24"></label><label><span data-en="Text">文字色</span> <input type="color" id="fg" value="#e9e4d6"></label></div></section>
@@ -284,7 +284,7 @@ const stateText=()=>out.length||taking()?remain()?J(`残り ${remain()} 個`,`${
 function putBack(){const n=drum.list.length;drum.pos=n?((drum.pos%n)+n)%n:0;drum.list.push(...out);out=[]}
 function rebuild(){
   let a=lines();while(a.length<2)addName(a);
-  $('num').value=a.length;$('clearPics').hidden=!a.some(n=>pics.has(n));
+  $('num').value=a.length;$('clearPics').hidden=!a.some(n=>pics.has(n));$('topics').hidden=a.join('\n')===TOPICS.join('\n');
   at.ih=a.some(n=>pics.has(n))?108:66;const gone=[...out,...taking()?[win.b]:[]].map(b=>b.name);win=null;go=false;out=[];   // 項目を書き直しても、外したものは外したままにする
   drum=kit.make(a.map((name,i)=>({name,pic:pics.get(name),col:`hsl(${Math.round(i*137.5)%360} 52% 40%)`})));
   for(const n of gone){const i=drum.list.findIndex(b=>b.name===n);if(i>=0)out.push(...drum.list.splice(i,1))}
@@ -348,8 +348,8 @@ function drawWin(z,cy,w,h){
     const t=kit.layout(cx,b.name,1120,78,50);cx.globalAlpha=o;cx.fillStyle=C.fg;kit.write(cx,t,t.size,X,H-46);cx.globalAlpha=1}
   else{const t=kit.label(cx,b),to=Math.min(big.h*.41,100*(big.w-90)/t.wide,(big.h-40)/t.lines.length/kit.LINE);cx.fillStyle='#fff';kit.write(cx,t,mid(t.size*z,to),X,Y)}}   // 折り返す位置は、コマのときと同じ
 
-/* ---- 設定の記憶（キーは、旧名 drum-draw のままにして既存の記憶を読む）。見本の画像を試すページ（?sample）の内容は、別に記憶する ---- */
-const SAMPLE=query.has('sample'),SET=(SAMPLE?'sample-':'')+'drum-draw-set',KEEP=['takeOut','dir','lanes','line','roll','ratio','ratioW','ratioH','mixEach','mixAuto','speed','snd','bg','fg'];
+/* ---- 設定の記憶。見本の画像を試すページ（?sample）の内容は、別に記憶する ---- */
+const SAMPLE=query.has('sample'),SET=(SAMPLE?'sample-':'')+'drum-pickup-set',KEEP=['takeOut','dir','lanes','line','roll','ratio','ratioW','ratioH','mixEach','mixAuto','speed','snd','bg','fg'];
 const val=(k,v)=>{const e=$(k),c=e.type==='checkbox';if(v===undefined)return c?e.checked:e.value;if(c){e.checked=!!v;return}const old=e.value;e.value=v;if(e.value===''||e.type==='number'&&!(+v>0))e.value=old},FIRST=Object.fromEntries(KEEP.map(k=>[k,val(k)]));
 function save(){try{const a=lines();localStorage.setItem(SET,JSON.stringify({...Object.fromEntries(KEEP.map(k=>[k,val(k)])),count:a.length,names:a.join('\n')===sampleNames(a.length).join('\n')?null:a}))}catch{}}   // 初めのお題のままなら数だけを残し、言語を変えても合うようにする
 function show(){
@@ -357,6 +357,8 @@ function show(){
   const mixc=(a,b,t)=>'#'+[1,3,5].map(i=>{const p=parseInt(a.slice(i,i+2),16),q=parseInt(b.slice(i,i+2),16);return Math.round(p+(q-p)*t).toString(16).padStart(2,'0')}).join('');
   Object.assign(C,{bg:$('bg').value,fg:$('fg').value,gold:'#d9a441'});C.frame=mixc(C.bg,C.fg,.35);$('stage').style.background=C.bg;
   $('lineL').hidden=!kit.slide();$('rollL').hidden=kit.slide();$('ratioFree').hidden=$('ratio').value!=='free'}
+// 旧名（drum-draw）で記憶したものがあれば、新しい名前へ移す
+try{const old=SET.replace('pickup','draw'),v=localStorage.getItem(old);if(v!=null){if(localStorage.getItem(SET)==null)localStorage.setItem(SET,v);localStorage.removeItem(old)}}catch{}
 {let o={};try{o=JSON.parse(localStorage.getItem(SET))||{}}catch{}
   for(const k of KEEP)if(k in o)val(k,o[k]);
   $('names').value=(Array.isArray(o.names)?o.names:sampleNames(Math.max(2,Math.min(MAXN,Math.floor(o.count)||TOPICS.length)))).join('\n')}
@@ -369,6 +371,9 @@ $('c').onclick=closeWin;
 $('back').onclick=()=>{if(busy())return;win=null;drum.pick=null;putBack();say(stateText())};
 $('names').onchange=()=>{rebuild();save()};
 $('num').onchange=()=>{const n=Math.max(2,Math.min(MAXN,Math.floor(+$('num').value)||2)),a=lines().slice(0,n);while(a.length<n)addName(a);$('names').value=a.join('\n');rebuild();save()};
+// 書き換えた項目はブラウザが覚えていて、初めのお題より優先される。ここで戻せる
+$('topics').onclick=()=>{const a=lines();if(a.join('\n')!==sampleNames(a.length).join('\n')&&!confirm(J('今の項目を消して、お題 100 個に入れ替えます。よろしいですか？','Replace the current items with the 100 topics?')))return;
+  $('names').value=TOPICS.join('\n');out=[];win=null;rebuild();save()};
 $('add').onclick=()=>$('file').click();$('file').onchange=()=>{const f=[...$('file').files];$('file').value='';addFiles(f)};
 $('addSample').hidden=!SAMPLE;$('addSample').onclick=addSamples;
 $('clearPics').onclick=()=>{for(const p of pics.values())if(p.src.src?.startsWith('blob:'))URL.revokeObjectURL(p.src.src);pics.clear();rebuild()};

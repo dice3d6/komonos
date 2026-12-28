@@ -368,6 +368,7 @@ Spins the drum to pick one item and shows it across the whole screen. It starts 
 ![The Drum Pickup screen](images/drum_pickup.jpg)
 
 - Rewrite the contents under “Items” (one per line, 2 to 512). Topics, names, anything works
+- Your items are still there the next time. To get the topics back, press “Load the 100 topics” (hidden while they are already loaded)
 - Long text wraps between words
 - By default every spin picks from all items, so the same one can come up again
 - With “Remove picked items” on, an item leaves the drum when you close the result or spin again
