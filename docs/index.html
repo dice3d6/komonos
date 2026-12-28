@@ -17,6 +17,7 @@ const plain = name => (route, matched, next) =>
   fetch(root + name).then(r => r.ok ? r.text() : Promise.reject()).then(t => next('# ' + name + '\n\n```text\n' + t + '\n```'), () => next('読み込めませんでした。'));
 window.$docsify = {
   name: 'トーナメント抽選ツール',
+  relativePath: true, // docs/ の中の文書どうしのリンクを、その文書の場所から解決する
   basePath: root,
   homepage: 'README.md',
   loadSidebar: 'docs/_sidebar.md',
