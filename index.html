@@ -238,7 +238,9 @@ function nextRec(prev,m,set){
 // 合わせたラウンドで、それぞれのグループの人が前のどのグループから来たか（一覧の見出しに出す）
 function srcNow(){const q=course?.recs[course.k],p=course?.recs[course.k-1];if(!p||!q?.merge)return null;const g=new Map(p.adv.flatMap((a,j)=>a.map(i=>[p.ids[i],j])));return grp.sizes.map((_,j)=>[...new Set(balls.filter(b=>b.st==='seat'&&grp.of[b.ti]===j).map(b=>g.get(b.id)))].sort((a,b)=>a-b).map(letters).join('+'))}
 const noDraw=()=>!!grp&&log.length>0&&log.every(d=>d.hand||d.fix==='merge');
-const roundRec=()=>({ids:balls.map((b,i)=>b.id??i),sizes:grp.sizes,draws:log.map(d=>[d.b,...d.to,drawCode(d)]),again:againList(),adv:grp.adv.map(a=>a.map(b=>balls.indexOf(b))),set:ADV.map(k=>$(k).value),merge:course?.recs[course.k]?.merge||0});
+// 勝ち抜けのうち、今もそのグループの枠にいる人。グループ分けを直している途中は、外した人や別のグループへ移した人を除く
+const advNow=()=>grp.adv.map((a,j)=>a.filter(b=>log.some(d=>balls[d.b]===b&&grp.of[d.to[1]]===j)));
+const roundRec=()=>({ids:balls.map((b,i)=>b.id??i),sizes:grp.sizes,draws:log.map(d=>[d.b,...d.to,drawCode(d)]),again:againList(),adv:advNow().map(a=>a.map(b=>balls.indexOf(b))),set:ADV.map(k=>$(k).value),merge:course?.recs[course.k]?.merge||0});
 const commitRound=()=>{if(course&&!rep)course.recs[course.k]=roundRec()};
 function openRound(k){
   const q=course.recs[k];course.k=k;ADV.forEach((id,i)=>{if(okFor($(id),q.set?.[i]))$(id).value=q.set[i]});
@@ -598,7 +600,7 @@ function recOf(b,o){const rec={b,o,l:b.l,i:b.i,to:target(b.l,b.i)};
   const p=[{x:b.x,y:b.y}];for(let k=b.l,i=b.i,x=b.x;k>rec.to[0];k--){i>>=1;const q=node(k-1,i);p.push({x,y:YS[k-1]},q);x=q.x}if(b.l===1)p.push({x:W/2,y:YS[0]-40});   // 優勝の席は、決勝の線の上
   rec.path=mkPath(p);return rec}
 function autoStep(){const g=[];for(const b of balls.filter(b=>!(b.i&1)&&ready(b)))win(rnd()<.5?b:ready(b),g)}
-const canUndo=()=>!board&&hist.length>0&&!balls.some(b=>b.st==='back');
+const canUndo=()=>!board&&(phase==='play'||phase==='end')&&hist.length>0&&!balls.some(b=>b.st==='back');
 function undo(){if(!canUndo())return;const g=hist.pop();
   for(const c of g){const b=c.b;if(b.st==='seat'){delete occ[key(b.l,b.i)];b.t=1;b.s=c.path.total}b.path=c.path;b.st='back';b.rec=c}
   phase='play';sparks=[];sel=g[0].b;track=null;snd('fork');
@@ -1479,11 +1481,11 @@ const fxNow=()=>({seq:$('fxSeq').checked,on:FX.map(([k])=>k).filter(k=>fx[k])});
 // 抽選中の玉は「はまった」、勝ち上がり中の人は「勝った」として記録する
 const dataRounds=()=>{commitRound();const recs=course?course.recs:[roundRec()];return{...dataOne(),version:4,names:(course?course.live:balls).map(b=>b.name),sizes:recs[0].sizes,draws:recs[0].draws,again:recs[0].again,rounds:{k:course?.k||0,recs}}};
 const roundsOk=(o,ints)=>{const h=o.rounds,n=o.names.length;return!!h&&Array.isArray(h.recs)&&h.recs.length>0&&Number.isInteger(h.k)&&h.k>=0&&h.k<h.recs.length&&h.recs.every((q,k)=>q&&ints(q.ids)&&ints(q.sizes)&&q.ids.length>1&&new Set(q.ids).size===q.ids.length&&q.ids.every(i=>i>=0&&i<n)&&(k>0||q.ids.length===n&&q.ids.every((v,i)=>v===i))
-  &&q.sizes.length>(k?0:1)&&q.sizes.length<=64&&(q.merge===undefined||Number.isInteger(q.merge)&&q.merge>=0)&&(!q.merge||k>0)&&q.sizes.every(v=>v>0)&&total(q.sizes)===q.ids.length&&[q.draws,q.again,q.adv].every(a=>Array.isArray(a)&&a.every(ints))&&q.adv.length===q.sizes.length&&(k===h.recs.length-1||q.draws.length===q.ids.length)
-  &&q.adv.every((a,j)=>{const lo=total(q.sizes.slice(0,j));return new Set(a).size===a.length&&(!a.length||q.draws.length===q.ids.length)&&a.every(b=>{const d=q.draws.find(d=>d[0]===b);return!!d&&d[2]>=lo&&d[2]<lo+q.sizes[j]})}))};
+  &&q.sizes.length>(k?0:1)&&q.sizes.length<=64&&(q.merge===undefined||Number.isInteger(q.merge)&&q.merge>=0)&&(!q.merge||k>0)&&q.sizes.every(v=>v>0)&&total(q.sizes)===q.ids.length&&[q.draws,q.again,q.adv].every(a=>Array.isArray(a)&&a.every(ints))&&q.adv.length===q.sizes.length
+  &&q.adv.every((a,j)=>{const lo=total(q.sizes.slice(0,j));return new Set(a).size===a.length&&a.every(b=>{const d=q.draws.find(d=>d[0]===b);return!!d&&d[2]>=lo&&d[2]<lo+q.sizes[j]})}))};
 // すべてのラウンドを 1 度開いて、記録に矛盾がないか確かめる
 function resumeRounds(o){const{k,recs}=o.rounds;course={live:balls.map((b,i)=>({id:i,name:b.name,pic:b.pic,col:b.col})),recs,k:0};for(let j=0;j<recs.length;j++)openRound(j);openRound(k);if(recs.length===1)course=null}
-const dataNow=()=>{if(grp&&(course||grp.adv.some(a=>a.length)))return dataRounds();if(!hub)return dataOne();commit();return{app:'tournament',version:2,savedAt:new Date().toISOString(),names:hub.live.map(b=>b.name),sizes:hub.sizes,draws:[],wins:[],hub:{recs:hub.recs,top:hub.top,cur:hub.cur},settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()}};
+const dataNow=()=>{if(grp&&(course||advNow().some(a=>a.length)))return dataRounds();if(!hub)return dataOne();commit();return{app:'tournament',version:2,savedAt:new Date().toISOString(),names:hub.live.map(b=>b.name),sizes:hub.sizes,draws:[],wins:[],hub:{recs:hub.recs,top:hub.top,cur:hub.cur},settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()}};
 const dataOne=()=>({app:'tournament',version:grp?3:1,savedAt:new Date().toISOString(),names:balls.map(b=>b.name),sizes:sizesNow(),
   draws:log.map(d=>[d.b,...d.to,drawCode(d)]),again:againList(),wins:hist.map(g=>g.map(c=>balls.indexOf(c.b))),settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()});
 async function saveData(){
@@ -1542,7 +1544,7 @@ async function loadData(file){
   }catch(e){say('ロードできませんでした： '+(e?.message||e));return false}}
 $('dataSave').onclick=saveData;$('dataLoad').onclick=()=>$('dataFile').click();$('dataFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadData(f)};
 $('setReset').onclick=()=>{
-  const po=$('podOrder').value,mid=isPodium()&&grp.adv[0].length>0&&grp.adv[0].length<balls.length;loadSet({});if(mid)$('podOrder').value=po;if(started())$('kind').value=grp?'group':'tour';dropBg();applyColors(BASE.bg,BASE.fg);$('fxSeq').checked=false;$('fxSeq').onchange();
+  const po=$('podOrder').value,mid=isPodium()&&grp.adv[0].length>0&&grp.adv[0].length<balls.length,an=grp&&!isPodium()&&advIds().length?$('advN').value:null;loadSet({});if(mid)$('podOrder').value=po;if(an)$('advN').value=an;if(started())$('kind').value=grp?'group':'tour';dropBg();applyColors(BASE.bg,BASE.fg);$('fxSeq').checked=false;$('fxSeq').onchange();
   for(const{e,first}of fxBox){e.checked=first;e.onchange()}if(!started())reset();saveSet();$('setMsg').textContent='設定を初期値に戻しました。参加者と組み合わせはそのままです。'};
 $('namesReset').onclick=()=>{if(started()){$('msg').textContent='名前を戻すには、先に「最初から」を押してください';return}
   if(!confirm('参加者の名前を見本に戻します。画像も外れます。よろしいですか？'))return;pics.clear();$('names').value=NAMES.slice(0,countNow()).join('\n');showPics();refresh()};
