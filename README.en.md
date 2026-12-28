@@ -4,10 +4,8 @@
 
 A collection of komono (small tools) for draws and events that run in the browser.
 
-It currently contains the Tournament & Group Draw Tool.
-
-- **Tournament** — Draws the matchups and records the results on the bracket
-- **Group draw** — Splits players into groups
+- **Tournament Draw** — Draws the matchups and records the results on the bracket
+- **Group Box Draw** — Splits players into groups
 
 ## Screens
 
@@ -27,7 +25,7 @@ It currently contains the Tournament & Group Draw Tool.
 
 [Video: recording results and showing the preview (22 s)](docs/en/videos/match.mp4 ':include :type=video controls width=100%')
 
-**Group draw** — Choose the top players of each group to move them on to the next groups
+**Group Box Draw** — Choose the top players of each group to move them on to the next groups
 
 [Video: from groups to the podium (39 s)](docs/en/videos/group.mp4 ':include :type=video controls width=100%')
 
@@ -39,18 +37,22 @@ It currently contains the Tournament & Group Draw Tool.
 
 Just open it in a browser. There is nothing to install for the tool itself.
 
-- [Getting started](docs/en/install.md) — Getting the files and opening the sample page
+- [Getting started](docs/en/install.md) — Getting the files and trying it out
 - [Manual](docs/en/manual.md) — How to use it
 
 | Page | Purpose |
 |---|---|
-| `index.html` | For real use |
-| `sample.html` | For trying it out. Has an “Add sample images” button; otherwise the same |
+| `index.html` | Contents. Choose what to use here |
+| `tournament-draw.html` | Tournament Draw |
+| `group-box-draw.html` | Group Box Draw |
+
+- “Try with sample images” on the contents page adds an “Add sample images” button; otherwise the same as “Open”
+- Both pages share `draw.html`, which does the actual work
 
 Language:
 
 - Opens in Japanese if your browser is set to Japanese, otherwise in English
-- Switch with “日本語” / “English” at the top of the control panel
+- Switch with “日本語” / “English” on the contents page or in the control panel
 - To link directly to the English version, add `?lang=en` to the address
 
 ## Fairness
@@ -78,10 +80,10 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 
 ### Bundled component
 
-`index.html` includes this component, unmodified, for exporting videos.
+`draw.html` includes this component, unmodified, for exporting videos.
 
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 — MIT License, Copyright (c) 2023 Vanilagy
-  - Covered by its own license (full text in `index.html`)
+  - Covered by its own license (full text in `draw.html`)
 
 ### Sample images
 

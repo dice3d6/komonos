@@ -2,7 +2,7 @@
 
 [日本語](../install.md)
 
-How to get the files with Git and open the sample page in a browser.
+How to get the files with Git and open the contents page in a browser.
 
 Open a terminal (PowerShell on Windows) and follow the steps in order.
 
@@ -55,17 +55,18 @@ cd komonos
 - Creates a `komonos` folder in the current location and moves into it
 - No GitHub account needed
 
-## 3. Open the sample page
+## 3. Try it with sample images
 
 | System | Command |
 |---|---|
-| Mac | `open sample.html` |
-| Windows | `start sample.html` |
-| Linux | `xdg-open sample.html` |
+| Mac | `open index.html` |
+| Windows | `start index.html` |
+| Linux | `xdg-open index.html` |
 
-- You can also double-click `sample.html` in the `komonos` folder
+- You can also double-click `index.html` in the `komonos` folder
+- The contents page opens. Press “Try with sample images” for the one you want
 - To make videos, use Chrome or Edge
-- If it opens in Japanese, press “English” at the top of the panel on the right
+- If it opens in Japanese, press “English” at the top
 
 Default names are filled in, so you can try it right away.
 
@@ -74,8 +75,8 @@ Default names are filled in, so you can try it right away.
 
 ## 4. Use it for real
 
-- Open `index.html` in the same way
-- The only difference from the sample page: no “Add sample images” button
+- Press “Open” on the contents page
+- The only difference from “Try with sample images”: no “Add sample images” button
 - For how to use it, see the [Manual](manual.md)
 
 ## Update to a new version

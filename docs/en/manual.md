@@ -2,11 +2,14 @@
 
 [日本語](../manual.md)
 
-Draws a knockout tournament for 2 to 512 players and records the results.
+How to use “Tournament Draw” and “Group Box Draw”.
+
+- **Tournament Draw** — Draws a knockout tournament for 2 to 512 players and records the results
+- **Group Box Draw** — Splits players into groups ([Group Box Draw](#group-box-draw))
 
 - Just open it in a browser (to get the files, see [Getting started](install.md))
-- To only split players into groups, set “Mode” to “Group draw” ([Group draw](#group-draw))
-- Switch the language with “日本語” / “English” at the top of the control panel
+- Choose one on the contents page (`index.html`) and press “Open”. “← Contents” in the control panel takes you back
+- Switch the language with “日本語” / “English” on the contents page or in the control panel
   - Settings and names are kept. Default names such as “Player 1” change to the chosen language
   - The draw, results and images are cleared. Save them to a file first if you need them
 
@@ -40,7 +43,7 @@ Draws a knockout tournament for 2 to 512 players and records the results.
 - Images are processed only in your browser and never sent anywhere
 - “Remove all images” removes only the images. Names are kept
 
-No images at hand? Try the sample page (`sample.html`).
+No images at hand? Open it with “Try with sample images” on the contents page.
 
 - “Add sample images” gives a picture to every player without one
 - The pictures are listed in [Sample image credits](../samples.md)
@@ -270,9 +273,9 @@ These marks appear on screen, in videos and in screenshots. **They cannot be hid
 | Close-up when a match is set | How long the large “A VS B” is shown. Only with “Follow one by one”. “Hold (until clicked)” waits for “Next”, which gives you time to introduce the players |
 | Speed, Sound | Animation speed, and sound effects on or off |
 
-## Group draw
+## Group Box Draw
 
-Set “Mode” at the top of the control panel to “Group draw”. There are no matches; it is complete when everyone has a group.
+Open “Group Box Draw” from the contents page. There are no matches; it is complete when everyone has a group.
 
 1. **Set the players and groups** — Number or names under “Players”, and number of groups or players per group under “Groups”
 2. **Draw** — Press “Spin the drum”. Whoever is drawn goes into the group where the light stops. “Draw the rest at once” works too
@@ -282,8 +285,8 @@ Set “Mode” at the top of the control panel to “Group draw”. There are no
 - **When it does not divide evenly** — Groups get one extra player starting from A. Example: 10 players in 3 groups gives A 4, B 3, C 3
 - **How it is decided** — The group is decided fairly before the ball appears. The moving light does not matter. Within a group, slots fill from the top
 - **Placing and editing by hand** — Click a slot below for a reverse draw or to place by hand. After everyone is placed, use “Edit the groups”. ＊ and redraws are shown too
-- **Changing the mode** — After the draw has started, what has been decided is erased (you are asked first)
-- **Shared features** — The drum, colors, images and saving work as in a tournament. Files are named `group_(date and time).json`. Loading one also switches the mode
+- **Moving to Tournament Draw** — Open it from “← Contents”. Names, settings and colors carry over. What has been decided is erased (you are asked first once a draw has started)
+- **Shared features** — The drum, colors, images and saving work as in a tournament. Files are named `group_(date and time).json`. Loading a tournament file switches to Tournament Draw, and vice versa
 
 ### Order of filling the groups
 
@@ -488,7 +491,7 @@ Stating the tool, its license, and that you have not modified it helps people se
 
 Example for an announcement or stream description:
 
-> Matchups are drawn with the Tournament & Group Draw Tool in “Komonos” (by dice3d6, MIT License / Apache License 2.0), used without modification.
+> Matchups are drawn with “Komonos” (by dice3d6, MIT License / Apache License 2.0), used without modification.
 > Source code: https://github.com/dice3d6/komonos
 
 - **If you modified it** — Write “with some modifications” and say what you changed. Changing the settings on screen does not count
@@ -545,7 +548,7 @@ Is it required?
 | Player images, background image | Not kept |
 | Draw and results | Not kept |
 
-- Names, settings and colors are remembered separately for the real page (`index.html`) and the sample page (`sample.html`). The language is shared
+- Names, settings and colors are remembered separately for “Open” and “Try with sample images”, and shared between Tournament Draw and Group Box Draw. The language is shared everywhere
 - “Reset settings” — Restores settings, colors and effects, and removes the background image
 - “Reset to default names” — Restores the names and removes player images (only before the draw starts)
 
@@ -557,7 +560,7 @@ Is it required?
 | “Make the video” cannot be pressed | Finish the draw first (“Draw the rest at once” is fine) |
 | Clicking a slot does nothing | Wait until the ball stops. After the draw is set, press “Edit the draw” first. After results, take them all back with “Undo result” |
 | “Edit the draw” is missing | It disappears once any result is recorded. In the preview, switch back to “Matches” |
-| “Add sample images” is missing | It is only on the sample page (`sample.html`) |
+| “Add sample images” is missing | It appears only when opened with “Try with sample images” on the contents page |
 | An image is added as a new player | Make the file name match the name list (see “Naming the files”) |
 | “Shuffle the drum” cannot be pressed | Turn off “Auto shuffle” |
 | The pop-out window does not open | Allow pop-ups in your browser |
@@ -566,6 +569,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from the single file `index.html`. Everything works without the internet, including video export
-- For the sample page, put `sample.html` and `samples.js` in the same place
+- Runs from the single file `draw.html` (opened directly, it is Tournament Draw). Everything works without the internet, including video export
+- To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported

@@ -2,7 +2,7 @@
 
 [English](en/install.md)
 
-Git でファイル一式を受け取り、サンプルページをブラウザで開くまでの手順です。
+Git でファイル一式を受け取り、目次をブラウザで開くまでの手順です。
 
 ターミナル（Windows は PowerShell）を開き、上から順に進めます。
 
@@ -55,15 +55,16 @@ cd komonos
 - 今いる場所に `komonos` フォルダができ、その中へ移る
 - GitHub のアカウントは要らない
 
-## 3. サンプルページを開く
+## 3. 見本の画像で試す
 
 | 環境 | コマンド |
 |---|---|
-| Mac | `open sample.html` |
-| Windows | `start sample.html` |
-| Linux | `xdg-open sample.html` |
+| Mac | `open index.html` |
+| Windows | `start index.html` |
+| Linux | `xdg-open index.html` |
 
-- `komonos` フォルダの `sample.html` をダブルクリックしても開ける
+- `komonos` フォルダの `index.html` をダブルクリックしても開ける
+- 目次が開くので、使うものの「見本の画像で試す」を押す
 - 動画も作るなら、Chrome か Edge で開く
 
 見本の名前が入っているので、そのまま試せます。
@@ -73,8 +74,8 @@ cd komonos
 
 ## 4. 本番で使う
 
-- `index.html` を同じように開く
-- サンプルページとの違いは、「見本の画像を付ける」ボタンがないことだけ
+- 目次で「開く」を押す
+- 「見本の画像で試す」との違いは、「見本の画像を付ける」ボタンがないことだけ
 - 操作の説明は[使い方](manual.md)
 
 ## 新しい版にする
