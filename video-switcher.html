@@ -285,8 +285,11 @@ async function dataLoad(file){
 
 // ---- 画面 ----
 const dims=()=>st.size.split('×').map(Number);
+// パネルが横にあるときは、スクロールしても動画領域を動かさない（下に回り込む狭い窓では、パネルを覆うので固定しない）
+const pin=()=>{Object.assign(el.stage.style,el.main.clientWidth>=dims()[0]+300?{position:'sticky',top:0}:{position:'relative',top:''})};
+addEventListener('resize',pin);
 function render(){
-  const [w,h]=dims();el.stage.style.width=w+'px';el.stage.style.height=h+'px';el.stage.style.background=st.bg;
+  const [w,h]=dims();el.stage.style.width=w+'px';el.stage.style.height=h+'px';el.stage.style.background=st.bg;pin();
   el.size.value=st.size;el.size.disabled=st.locked;el.bg.value=st.bg;el.vol.value=st.vol;
   el.lockNote.textContent=st.locked?'サイズは確定済みです。変えるには「すべて消す」で最初からやり直します。':'サイズは、最初の動画や素材を読み込むと変更できなくなります。';
   const all=ordered();
