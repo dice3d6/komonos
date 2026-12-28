@@ -41,7 +41,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <section class="lk"><div class="bar" id="modeBar" hidden><button id="mPlay" class="sub">対戦</button><button id="mView" class="sub">プレビュー</button></div>
 <div class="bar" id="bar"><button id="duelGo" hidden>次へ</button><button id="start">ドラムを回す</button><button id="skip" class="sub">残りを一気に決める</button><button id="auto" class="sub">勝敗をおまかせ</button><button id="undo" class="sub">勝敗を戻す</button><button id="fixPair" class="sub" hidden>組み合わせを直す</button><button id="redo" class="sub" hidden>抽選をやり直す（手動枠指定は残す）</button><button id="reset" class="sub">最初から</button></div>
 <div class="bar" id="viewBar" hidden></div><div class="bar" id="ctl" hidden></div></section>
-<section class="lk"><h2>進め方</h2><div class="bar"><label class="dr">見せ方 <select id="mode" autocomplete="off"><option value="all">1 人ずつ追う</option><option value="rain">さみだれ</option></select></label><label class="dr" id="contL"><input type="checkbox" id="cont" autocomplete="off"> 続けて回す</label></div>
+<section class="lk"><h2>進め方</h2><div class="bar"><label class="dr">見せ方 <select id="mode" autocomplete="off"><option value="all">1 人ずつ追う</option><option value="rain">さみだれ</option></select></label><label class="dr">順番 <select id="order" autocomplete="off"><option value="any">決めない（抽選）</option><option value="slot">枠順（逆引き抽選）</option></select></label><label class="dr" id="contL"><input type="checkbox" id="cont" autocomplete="off"> 続けて回す</label></div>
 <div class="bar dr"><label>ドラム <select id="drumType" autocomplete="off"><option value="slide">横に流れる</option><option value="roll">縦に回る</option></select></label><label id="lineL">並べる人数 <select id="lineN" autocomplete="off"><option value="3">3 人</option><option value="5" selected>5 人</option><option value="7">7 人</option></select></label></div>
 <div class="bar dr"><label>コマの縦横比 <select id="ratio" autocomplete="off"><option value="auto">自動</option><option value="1">1 : 1</option><option value="1.3333">4 : 3</option><option value="1.5">3 : 2</option><option value="1.7778">16 : 9</option><option value="2">2 : 1</option><option value="3">3 : 1</option><option value="free">自由</option></select></label><span id="ratioFree" hidden><label>横 <input type="number" id="ratioW" min="1" max="99" step="any" value="16" style="width:58px"></label> <label>縦 <input type="number" id="ratioH" min="1" max="99" step="any" value="9" style="width:58px"></label></span></div>
 <div class="bar dr"><button id="shuf" class="sub">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> 回すたびにシャッフル</label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> 自動シャッフル</label></div>
@@ -222,6 +222,8 @@ function flow(dt){
   // 続けて回すときも、次を回す前に 1 回は入れ替えを見せる
   if($('mixAuto').checked&&$('cont').checked&&drawn&&!drum.mixed&&!rush&&!rep&&drum.list.length>1){Object.assign(drum,{mixed:true,st:'once',t:0,nx:.35});return}
   drum.mixed=drum.auto=false;drum.hold=0;
+  // 枠順: 一番左の空き枠を逆引き抽選する。枠をクリックして始めた逆引き抽選（drum.fix が先に入っている）が優先
+  drum.seq=!rep&&!drum.fix&&$('order').value==='slot';if(drum.seq)drum.fix=slots.find(q=>!owner[key(...q)]&&!log.some(d=>same(d.to,q)));
   const n=drum.list.length,k=rep?drum.list.indexOf(balls[rep.draws[drawn].b]):drawIndex(),from=((drum.pos%n)+n)%n,fast=Math.max(4,Math.min(8,Math.round(across()))),far=slide()?rush?n>fast+1?fast:3:n>9&&n<20?8:14:rush?7:22;let to=k;while(to<from+far)to+=n;
   // 横に流すときは、人数が多くても流れる量を増やさない（速すぎてちらつくため）。当たる人のコマを、画面の外の止まる位置へ入れ替えておく
   drum.swap=null;if(slide()&&n>(rush?fast+1:19)){to=Math.round(from)+far+(rush?0:Math.floor(rnd()*Math.min(5,n-18)));const d=((k-from)%n+n)%n;drum.swap={k,at:!rush&&!inSight()&&(d<4.5||d>n-4.5)?from+8:-1}}
@@ -309,7 +311,7 @@ function stepDrum(dt){
   drum.t+=dt/drum.dur;const t=Math.min(1,drum.t),o=Math.round(drum.pos);drum.pos=drum.from+(drum.to-drum.from)*(1-(1-t)**drum.ease);if(drum.swap&&(drum.pos>=drum.swap.at||t===1)){const a=drum.list,i=drum.swap.k,j=drum.to%a.length;[a[i],a[j]]=[a[j],a[i]];if(inSight()&&i!==j){a[i].in={t:clock,d:1,len:.3};a[j].in={t:clock,d:-1,len:.3}}drum.swap=null}if(Math.round(drum.pos)!==o)snd('tick');
   if(t<1)return;
   const b=drum.list[drum.to%drum.list.length],fix=drum.fix,to=rep?rep.draws[drawn].to:fix||takeDest(b);if(fix){drum.fix=null;dest=dest.filter(q=>key(...q)!==key(...fix))}
-  drum.st='idle';drum.pos=drum.to;drum.pick=b;gap=.1;wait=!rep&&(!$('cont').checked&&!isRush()||!!fix&&!hold||!!pend);if(fix)hold=false;launch(b,to,false,!!fix)}
+  drum.st='idle';drum.pos=drum.to;drum.pick=b;gap=.1;wait=!rep&&(!$('cont').checked&&!isRush()||!!fix&&!drum.seq&&!hold||!!pend);if(fix&&!drum.seq)hold=false;launch(b,to,false,!!fix)}
 // 決まった人を玉にして、枠へ転がす。hand は手動で選んだ人
 function launch(b,[tl,ti],hand,fix=false){   // fix は逆引き抽選（空き枠を先に選び、そこに入る人を抽選する）で決まった人
   log.push({b:balls.indexOf(b),to:[tl,ti],hand,fix});drawn=log.length;b.hand=hand;
@@ -1062,7 +1064,7 @@ function allButton(k){const as=[...$(k+'List').querySelectorAll('a')];if(as.leng
 $('shot').onclick=takeShot;$('mvOpen').onclick=()=>{$('movie').hidden=!$('movie').hidden;$('mvMsg').textContent=phase==='play'||phase==='end'?'':'抽選が終わると作れます（「残りを一気に決める」でも可）。動画では抽選を最初から見せます'};
 $('mvMode').onchange=()=>$('mode').value=$('mvMode').value;$('mvUnit').onchange=()=>unitNow=+$('mvUnit').value;$('mvShape').onchange=()=>{shapeNow=$('mvShape').value;if(view&&view.tour)setView(view)};$('mvPrev').onclick=preview;$('mvMake').onclick=makeMovie;$('mvPause').onclick=()=>{halt=!halt;$('mvPause').textContent=halt?'続ける':'一時停止'};$('mvStop').onclick=()=>stop=true;
 /* ---- 設定と参加者の名前を記憶する（配色と演出は、それぞれの所で保存している） ---- */
-const KEEP=['handMark','bgThin','blkMode','blkNum','blkPer','blkWho','drumType','lineN','ratio','ratioW','ratioH','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
+const KEEP=['order','handMark','bgThin','blkMode','blkNum','blkPer','blkWho','drumType','lineN','ratio','ratioW','ratioH','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
 const numeric=e=>e.type==='number'||e.type==='range';
 const firstOf=e=>e.type==='checkbox'?e.defaultChecked:numeric(e)?e.defaultValue:([...e.options].find(o=>o.defaultSelected)||e.options[0]).value;
 const okFor=(e,v)=>e.type==='checkbox'?typeof v==='boolean':numeric(e)?v!==''&&+v>=+e.min&&+v<=+e.max:[...e.options].some(o=>o.value===v);
