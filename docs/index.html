@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>抽選ツール</title>
+<title>トーナメント・グループ抽選ツール</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/themes/core.min.css" integrity="sha384-EHVG4GyaSD3YEuLBkKV9+uYAxVxDbhmNuPVXRdvHjrC0+eLbs8F7fFiR2aeuXY5S" crossorigin="anonymous">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/themes/addons/core-dark.min.css" integrity="sha384-0nrMf7u5/wUF0pWYWts1RzfUixk93lq2QuCgzLlH5YIAjqgIqoaZq4H4tuYp1k60" crossorigin="anonymous" media="(prefers-color-scheme: dark)">
 </head>
@@ -16,7 +16,7 @@ const root = new URL('../', location.href).pathname;
 const plain = name => (route, matched, next) =>
   fetch(root + name).then(r => r.ok ? r.text() : Promise.reject()).then(t => next('# ' + name + '\n\n```text\n' + t + '\n```'), () => next('読み込めませんでした。'));
 window.$docsify = {
-  name: '抽選ツール',
+  name: 'トーナメント・グループ抽選ツール',
   relativePath: true, // docs/ の中の文書どうしのリンクを、その文書の場所から解決する
   basePath: root,
   homepage: 'README.md',
