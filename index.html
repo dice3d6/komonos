@@ -201,7 +201,7 @@ function synth(ac,t,kind,v){
   if(kind==='end')[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.9:.22,.11,'triangle',i*.15));
 }
 /* ---- 抽選の進行 ---- */
-const rolling=()=>balls.some(b=>b.st==='pop'||b.st==='roll');
+const rolling=()=>balls.some(b=>b.st==='pop'||b.st==='roll'||b.st==='fly');
 const remain=()=>drum.list.length-(drum.pick?1:0);
 // さみだれ: 最初から最後まで、玉を追わずに次々と落とす
 const isRush=()=>mute||$('mode').value==='rain';
@@ -217,6 +217,7 @@ function flow(dt){
   rush=next;track=null;
   if(drum.pick){const i=drum.list.indexOf(drum.pick);drum.list.splice(i,1);drum.pick=null;drum.pos=i}
   if(rep?.draws[drawn].hand){const d=rep.draws[drawn],b=balls[d.b];drum.list.splice(drum.list.indexOf(b),1);drum.pos=0;gap=.1;launch(b,d.to,true);return}   // 手動の人は、ドラムを回さずに落とす
+  if(rep?.draws[drawn].fix)drum.fix=rep.draws[drawn].to;
   if($('mixEach').checked&&!drum.mixed&&drum.list.length>1){drum.mixed=true;mixDrum();if(!rush)return}
   // 続けて回すときも、次を回す前に 1 回は入れ替えを見せる
   if($('mixAuto').checked&&$('cont').checked&&drawn&&!drum.mixed&&!rush&&!rep&&drum.list.length>1){Object.assign(drum,{mixed:true,st:'once',t:0,nx:.35});return}
@@ -267,7 +268,7 @@ function redraw(to){if(!editable())return;clearPick();const b=owner[key(...to)];
 function putHand(b,to){
   if(!editable()||!fits(b,to))return;const cur=owner[key(...to)];if(cur===b)return;clearPick();
   if(b.st==='drum'){if(cur)unseat(cur);dest=dest.filter(q=>!same(q,to));drum.list.splice(drum.list.indexOf(b),1);drum.pos=0;phase='draw';wait=true;gap=.1;launch(b,to,true);goOn();return}
-  const from=[b.tl,b.ti],move=(q,t)=>{const p=node(...t),k=key(...t);Object.assign(q,{tl:t[0],ti:t[1],l:t[0],i:t[1],x:p.x,y:p.y,hand:true,tr:[]});occ[k]=owner[k]=q;flash[k]=1;Object.assign(log.find(d=>balls[d.b]===q),{to:t,hand:true})};
+  const from=[b.tl,b.ti],move=(q,t)=>{const p=node(...t),k=key(...t);Object.assign(q,{tl:t[0],ti:t[1],l:t[0],i:t[1],x:p.x,y:p.y,hand:true,tr:[]});occ[k]=owner[k]=q;flash[k]=1;Object.assign(log.find(d=>balls[d.b]===q),{to:t,hand:true,fix:false})};
   delete occ[key(...from)];delete owner[key(...from)];move(b,to);if(cur)move(cur,from);else{dest=dest.filter(q=>!same(q,to));dest.push(from);shuffle(dest)}
   snd('seat');afterEdit(cur?`${b.name} と ${cur.name} を入れ替えました`:b.name+' を移しました');goOn()}
 // 手動の人は残して、抽選で決まった人だけをドラムに戻す
@@ -278,7 +279,7 @@ const how=(b,to)=>(b?`： ${b.name}${b.hand?'（手動）':'（抽選）'}`:'（
 const slotName=to=>{let k=slots.findIndex(q=>same(q,to));if(!blocks)return`${k+1} 番目の枠`;let j=0;while(k>=blocks[j].size)k-=blocks[j++].size;return`${blocks[j].name} ブロック ${k+1} 番目の枠`};
 // 下の表の、マウスに一番近い列の枠
 function slotAt(q){if(M>0||busy||view||duel||phase!=='idle'&&phase!=='draw'||q.y<SH+4||q.y>H||q.x<0||q.x>W)return null;let m=null,d=CW*.75;for(const t of slots){const e=Math.abs(node(...t).x-q.x);if(e<d){d=e;m=t}}return m}
-function drawSpot(){const to=picking||spotOver;if(!to||cx!==main||M>0||view||phase!=='idle'&&phase!=='draw')return;
+function drawSpot(){const go=balls.find(b=>b.fly&&(b.st==='pop'||b.st==='fly')),aim=drum.fix||go&&[go.tl,go.ti],to=picking||aim||spotOver;if(!to||cx!==main&&!aim||M>0||view||phase!=='idle'&&phase!=='draw')return;
   const p=node(...to),b=owner[key(...to)],y=ty(L),w=Math.max(14,Math.min(CW*.9,60)),t=slotName(to)+how(b,to);cx.save();
   cx.beginPath();cx.roundRect(p.x-w/2,y-small()-7,w,small()*2+14,6);cx.fillStyle=fa(C.gold,.22);cx.fill();cx.lineWidth=2.5;cx.strokeStyle=C.gold2;cx.stroke();
   cx.font='bold 17'+FONT;const tw=Math.min(560,cx.measureText(t).width+24),x=Math.max(tw/2+4,Math.min(W-tw/2-4,p.x));cx.beginPath();cx.roundRect(x-tw/2,y-small()-44,tw,30,7);cx.fillStyle=C.card;cx.fill();cx.lineWidth=1.5;cx.stroke();text(t,x,y-small()-28,17,C.fg,tw-20);cx.restore()}
@@ -308,12 +309,13 @@ function stepDrum(dt){
   drum.t+=dt/drum.dur;const t=Math.min(1,drum.t),o=Math.round(drum.pos);drum.pos=drum.from+(drum.to-drum.from)*(1-(1-t)**drum.ease);if(drum.swap&&(drum.pos>=drum.swap.at||t===1)){const a=drum.list,i=drum.swap.k,j=drum.to%a.length;[a[i],a[j]]=[a[j],a[i]];if(inSight()&&i!==j){a[i].in={t:clock,d:1,len:.3};a[j].in={t:clock,d:-1,len:.3}}drum.swap=null}if(Math.round(drum.pos)!==o)snd('tick');
   if(t<1)return;
   const b=drum.list[drum.to%drum.list.length],fix=drum.fix,to=rep?rep.draws[drawn].to:fix||takeDest(b);if(fix){drum.fix=null;dest=dest.filter(q=>key(...q)!==key(...fix))}
-  drum.st='idle';drum.pos=drum.to;drum.pick=b;gap=.1;wait=!rep&&(!$('cont').checked&&!isRush()||!!fix&&!hold||!!pend);if(fix)hold=false;launch(b,to,false)}
+  drum.st='idle';drum.pos=drum.to;drum.pick=b;gap=.1;wait=!rep&&(!$('cont').checked&&!isRush()||!!fix&&!hold||!!pend);if(fix)hold=false;launch(b,to,false,!!fix)}
 // 決まった人を玉にして、枠へ転がす。hand は手動で選んだ人
-function launch(b,[tl,ti],hand){
-  log.push({b:balls.indexOf(b),to:[tl,ti],hand});drawn=log.length;b.hand=hand;
-  const pts=[{x:DR.x,y:DR.y}];pts.push(node(0,0));for(let l=1;l<=tl;l++){const p=node(l,ti>>(tl-l));pts.push({x:p.x,y:YS[l-1]},p)}   // 表の線のとおり、横 → 下 をくり返す
-  Object.assign(b,{tl,ti,st:'pop',t:0,quick:rush,path:mkPath(pts)});if(!rush)track=b;snd('pop');$('msg').textContent=`${drawn} / ${balls.length} 人目${hand?'（手動）':''}： ${b.name}`;
+function launch(b,[tl,ti],hand,fix=false){   // fix は枠を指定した抽選
+  log.push({b:balls.indexOf(b),to:[tl,ti],hand,fix});drawn=log.length;b.hand=hand;
+  const pts=[{x:DR.x,y:DR.y}],fly=hand||fix;   // 行き先が先に決まっている玉は、線をたどらずに枠へ飛び込む
+  if(fly)pts.push(node(tl,ti));else pts.push(node(0,0));if(!fly)for(let l=1;l<=tl;l++){const p=node(l,ti>>(tl-l));pts.push({x:p.x,y:YS[l-1]},p)}   // 表の線のとおり、横 → 下 をくり返す
+  Object.assign(b,{tl,ti,fly,st:'pop',t:0,quick:rush,path:mkPath(pts)});if(!rush)track=b;snd('pop');$('msg').textContent=`${drawn} / ${balls.length} 人目${hand?'（手動）':''}： ${b.name}`;
 }
 function skip(){closePick();pend=null;hold=false;if(phase==='idle'||full())start();duel=null;mute=true;let g=0;while(phase!=='play'&&g++<200000){wait=false;step(1/60)}mute=false;track=banner=null;rest=1.3}
 // 対戦決定のクローズアップ。1 人ずつ追うときだけ、相手がそろった所で出す（t<0 の間は、はまった所を見せる）
@@ -332,7 +334,7 @@ function drawDuel(){
 function seat(b,l,i){
   const was=b.st;Object.assign(b,{st:'seat',l,i,tr:[]});const p=node(l,i);b.x=p.x;b.y=p.y;occ[key(l,i)]=b;
   const o=occ[key(l,i^1)];
-  if(was==='roll'&&b===track){gap=.4;held=0;if(o){const v=$('duelLen').value,stop=v==='stop'&&!rep,n=stop?Infinity:v==='stop'?4:+v;if(n&&!mute){gap=.1;duel={l,m:i>>1,t:-.4,end:n,stop}}else{gap=1.15;snd('pair')}}}
+  if((was==='roll'||was==='fly')&&b===track){gap=.4;held=0;if(o){const v=$('duelLen').value,stop=v==='stop'&&!rep,n=stop?Infinity:v==='stop'?4:+v;if(n&&!mute){gap=.1;duel={l,m:i>>1,t:-.4,end:n,stop}}else{gap=1.15;snd('pair')}}}
   if(l===0){phase='end';snd('end');$('msg').textContent='優勝： '+b.name;for(let k=0;k<170;k++)sparks.push({x:600,y:150,vx:(rnd()-.5)*1100,vy:-rnd()*450,c:`hsl(${k*47%360} 70% 58%)`,t:0})}
   else if(phase==='draw'&&balls.every(q=>q.st==='seat')){phase='play';rest=duel?.6:b===track?0:.9;$('msg').textContent='組み合わせ決定！ 上の 2 人から、勝った方をクリック（← → キーでも可）'+tally()}
 }
@@ -358,13 +360,15 @@ function undo(){if(!canUndo())return;const g=hist.pop();
   $('msg').textContent='戻しました： '+(g.length>3?g.length+' 試合':g.map(c=>c.b.name+' 対 '+c.o.name).join('、'))}
 
 /* ---- 時間を進める ---- */
-const rad=b=>b.st==='pop'?R0:b.st==='roll'&&b.k===0?R0+(R-R0)*Math.min(1,b.s/b.path.seg[0].len):R;
+const rad=b=>b.st==='pop'?R0:b.st==='fly'?R0+(R-R0)*E(b.t):b.st==='roll'&&b.k===0?R0+(R-R0)*Math.min(1,b.s/b.path.seg[0].len):R;
 // 最後の分かれ道の前後だけ、時間をゆっくりにする
 function slow(){const b=track;if(mute||!b||b.st!=='roll'||b.tl<2)return 1;const q=b.path.seg[b.k],u=(b.s-q.s0)/q.len;return b.k===2*b.tl-2&&u>.6||b.k===2*b.tl-1&&u<.3?.38:1}   // 最後の分かれ道の前後
 function step(dt){
   dt*=slow();clock+=dt;if(phase==='play'||phase==='end'){if(!duel)rest+=dt;if(rest>1.3)M=Math.min(1,M+dt/.9)}if(banner&&(banner.t-=dt)<=0)banner=null;flow(dt);stepDrum(dt);stepDuel(dt);
   for(const b of balls){
-    if(b.st==='pop'){b.t+=dt/(b.quick?.2:.75);if(b.t>=1){b.st='roll';b.s=0;b.v=0;b.k=0;b.hit=0}}
+    if(b.st==='pop'){b.t+=dt/(b.quick?.2:.75);if(b.t>=1){b.st=b.fly?'fly':'roll';b.t=b.s=0;b.v=0;b.k=0;b.hit=0;if(b.fly)snd('slide')}}
+    else if(b.st==='fly'){b.t=Math.min(1,b.t+dt/(b.quick?.3:.85));const p=node(b.tl,b.ti),e=E(b.t);b.x=DR.x+(p.x-DR.x)*e;b.y=DR.y+(p.y-DR.y)*e-50*Math.sin(Math.PI*b.t);b.a+=dt*7*Math.sign(p.x-DR.x||1);b.tr.push([b.x,b.y]);if(b.tr.length>14)b.tr.shift();
+      if(b.t===1){owner[key(b.tl,b.ti)]=b;flash[key(b.tl,b.ti)]=1;snd('seat',b.quick?.4:1);seat(b,b.tl,b.ti)}}
     else if(b.st==='roll'){
       const p=b.path;b.v+=(G*.62*(p.seg[b.k].uy||.5)-.7*b.v)*dt;b.s+=b.v*dt;const k=segAt(p,b.s);
       if(k>b.k){b.k=k;if(k%2){const l=(k-1)/2;b.v*=k===1?.2:.35;snd('fork',b.quick?.35:1);flash[key(l,b.ti>>(b.tl-l))]=1}else b.v*=.55}   // 奇数番目は横の線、偶数番目は下への線
@@ -386,7 +390,7 @@ function step(dt){
 const showCard=()=>!view&&phase==='play'&&M>.7&&!balls.some(b=>b.st==='back')&&!!match();
 function stepCam(dt){
   let x=DR.x,y=drumY(),z=drumZoom();const b=track;
-  if(b&&b.st!=='pop'){x=b.x;y=b.y;const v=b.st==='roll'?Math.abs(b.v):0;z=Math.min(5.4,38/rad(b))/(1+v/420);if(b.st==='seat')z*=1.1}
+  if(b&&b.st!=='pop'){x=b.x;y=b.y;const v=b.st==='roll'?Math.abs(b.v):b.st==='fly'?700*Math.sin(Math.PI*b.t):0;z=Math.min(5.4,38/rad(b))/(1+v/420);if(b.st==='seat')z*=1.1}
   else if(phase==='draw'&&rush&&!b){x=600;y=250-30*(slide()&&drum.ro||0);z=1}
   if(Math.hypot(x-cam.x,y-cam.y)*Math.min(z,cam.z)>900)Object.assign(cam,{x,y,z:z*.85,fade:1});
   else{const k=1-Math.exp(-dt*13);cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*(1-Math.exp(-dt*5))}
@@ -583,6 +587,7 @@ const barY=l=>l===1?mix(ty(0),Math.min(196,ty(1)-TR[1]-6)):ty(l-1);   // l 段�
 const yAt=(l,i)=>ty(low(l,i)?L:l),rAt=(l,i)=>tr(low(l,i)?L:l),row=(l,i)=>low(l,i)?L:l;
 function spot(b){
   if(b.st==='seat')return{x:b.x,y:yAt(b.l,b.i),r:rAt(b.l,b.i)};
+  if(b.st==='fly'){const e=E(b.t);return{x:b.x,y:ty(0)+(yAt(b.tl,b.ti)-ty(0))*e,r:small()+(rAt(b.tl,b.ti)-small())*e}}
   if(b.y<YS[0])return b.st==='roll'?{x:b.x,y:ty(0)-(YS[0]-b.y)*.12,r:small()}:{x:b.x,y:barY(1)+(ty(0)-barY(1))*(YS[0]-b.y)/40,r:tr(0)};
   const c0=b.st==='back'?b.rec:b,tl=b.st==='roll'?b.tl:c0.l,ti=b.st==='roll'?b.ti:c0.i,l=Math.max(1,Math.min(tl,Math.ceil((b.y-YS[0])/(YS[L]-YS[0])*L-1e-6))),i=ti>>(tl-l);
   const f=Math.max(0,Math.min(1,(b.y-YS[l-1])/(node(l,i).y-YS[l-1])));return{x:b.x,y:barY(l)+(yAt(l,i)-barY(l))*f,r:tr(l-1)+(rAt(l,i)-tr(l-1))*f}}
@@ -645,6 +650,7 @@ function paintAll(s,ox,oy){
   cx.save();cx.translate(W/2,SH/2);cx.scale(cam.z,cam.z);cx.translate(-cam.x,-cam.y);scene(cam.z);cx.restore();
   if(cam.fade)backdrop(cam.fade);
   if(banner){const a=Math.min(1,banner.t*4);cx.globalAlpha=a;const y=banner.sub?440:470;cx.fillStyle=fa(C.hole,.88);cx.fillRect(0,y-48,W,banner.sub?112:92);if(banner.sub)text(banner.sub,600,y-22,20,C.gold);text(banner.text,600,y+(banner.sub?22:0),42,C.fg,1100);cx.globalAlpha=1}
+  if(drum.fix&&drum.st==='spin'){const t=(sc?sc.label+' ':'')+slotName(drum.fix)+'を抽選';cx.font='bold 26'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,600,36,900);text(t,600,36,26,C.gold,900)}
   if(full()&&wait){text('下の表の枠をクリックして直せます',600,215,34,C.fg);text('よければ「組み合わせを決定」を押してください',600,262,22,C.mut)}
   if(phase==='draw'){const t=drawn+' / '+balls.length;cx.font='bold 24'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,1130,32);text(t,1130,32,24,C.mut)}
   if(drum.auto||drum.st==='mix'||drum.st==='once'){const t='シャッフル中'+'・'.repeat(1+Math.floor(clock*1.6)%3);cx.textAlign='left';cx.font='bold 26'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,516,36);text(t,516,36,26,C.gold);cx.textAlign='center'}
@@ -798,7 +804,7 @@ function toFinal(){
 function toBlock(j){
   if(j==='top')return toFinal();
   const B=blocks[j],T=TT,inB=(l,i)=>l>=T&&i>>(l-T)===B.i,live=balls,ds=log.filter(d=>inB(...d.to)),ids=ds.map(d=>d.b).sort((a,b)=>a-b);
-  const draws=ds.map(d=>({b:ids.indexOf(d.b),hand:d.hand,to:[d.to[0]-T,d.to[1]-(B.i<<(d.to[0]-T))]})),wins=hist.map(g=>g.filter(c=>c.l>T&&inB(c.l,c.i)).map(c=>({b:ids.indexOf(live.indexOf(c.b))}))).filter(g=>g.length);
+  const draws=ds.map(d=>({b:ids.indexOf(d.b),hand:d.hand,fix:d.fix,to:[d.to[0]-T,d.to[1]-(B.i<<(d.to[0]-T))]})),wins=hist.map(g=>g.filter(c=>c.l>T&&inB(c.l,c.i)).map(c=>({b:ids.indexOf(live.indexOf(c.b))}))).filter(g=>g.length);
   sc={off:T,T,L,label:B.name+' ブロック'};reset(ids.map(k=>live[k]),[B.size]);return{draws,wins}}
 // 演出なしで、抽選と勝敗の結果をそのまま置く
 function settle({draws,wins}){
@@ -1071,7 +1077,7 @@ const picOut=c=>c.toDataURL('image/webp',.9);   // 透明な部分も残る形�
 const fxNow=()=>({seq:$('fxSeq').checked,on:FX.map(([k])=>k).filter(k=>fx[k])});
 // 抽選中の玉は「はまった」、勝ち上がり中の人は「勝った」として記録する
 const dataNow=()=>({app:'tournament',version:1,savedAt:new Date().toISOString(),names:balls.map(b=>b.name),sizes:blocks?blocks.map(b=>b.size):[balls.length],
-  draws:log.map(d=>[d.b,...d.to,d.hand?1:0]),again:Object.entries(again).map(([k,n])=>[...k.split('-').map(Number),n]),wins:hist.map(g=>g.map(c=>balls.indexOf(c.b))),settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()});
+  draws:log.map(d=>[d.b,...d.to,d.hand?1:d.fix?2:0]),again:Object.entries(again).map(([k,n])=>[...k.split('-').map(Number),n]),wins:hist.map(g=>g.map(c=>balls.indexOf(c.b))),settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()});
 async function saveData(){
   const say=t=>$('dataMsg').textContent=t,o=dataNow(),ps=[...pics],bg=bgPic,name=`tournament_${stamp()}.json`;say('セーブしています…');
   try{o.pics=[];for(const[n,p]of ps){o.pics.push({name:n,src:picOut(p.src),zoom:p.zoom,cx:p.cx,cy:p.cy,hs:p.hs});await new Promise(k=>setTimeout(k))}if(bg)o.bg=picOut(bg);
@@ -1085,7 +1091,7 @@ const broken=t=>{throw new Error(t)};
 function resume(o){
   const n=balls.length,seen=new Set(),used=new Set(),bad=()=>broken('組み合わせの記録が壊れています');
   for(const[k,l,i,h]of o.draws){const b=balls[k],p=key(l,i);if(!b||seen.has(k)||used.has(p)||!isLeaf(l,i))bad();seen.add(k);used.add(p);
-    const q=node(l,i);Object.assign(b,{tl:l,ti:i,l,i,st:'seat',x:q.x,y:q.y});occ[p]=owner[p]=b;b.hand=!!h;log.push({b:k,to:[l,i],hand:!!h})}
+    const q=node(l,i);Object.assign(b,{tl:l,ti:i,l,i,st:'seat',x:q.x,y:q.y});occ[p]=owner[p]=b;b.hand=h===1;log.push({b:k,to:[l,i],hand:h===1,fix:h===2})}
   if(Array.isArray(o.again))for(const q of o.again)if(Array.isArray(q)&&isLeaf(q[0],q[1])&&Number.isInteger(q[2])&&q[2]>0)again[key(q[0],q[1])]=q[2];
   drawn=log.length;dest=dest.filter(([l,i])=>!used.has(key(l,i)));drum.list=drum.list.filter(b=>b.st==='drum');
   phase=!drawn?'idle':drawn<n?'draw':'play';wait=phase==='draw';if(o.wins.length&&phase!=='play')bad();
