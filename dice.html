@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サイコロ - Komonos</title>
+<!-- X などでリンクを貼ったときのカード。画像は絶対 URL でないと読まれないので、公開先を変えたら直す -->
+<meta name="description" content="面に名前やお題を書けるサイコロと、4〜20 面と 100 の数字のサイコロを、画面の中で振るブラウザツール。">
+<meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="サイコロ - Komonos">
+<meta property="og:description" content="面に名前やお題を書けるサイコロと、4〜20 面と 100 の数字のサイコロを、画面の中で振るブラウザツール。">
+<meta property="og:url" content="https://dice3d6.github.io/komonos/dice.html">
+<meta property="og:image" content="https://dice3d6.github.io/komonos/docs/images/ogp.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="トーナメントとグループの、抽選途中の画面">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#f3f7f2;color:#1c2b22;font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;cursor:pointer;perspective:1100px;background:radial-gradient(ellipse at 50% 45%,#2f8a59,#1b5a39 75%)}
+#floor{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.die,.face,.core,.shadow{position:absolute}
+.die{width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.face{backface-visibility:hidden}
+.cube .face{border-radius:11px}
+.core{backface-visibility:hidden;background:#cfcabd;border-radius:4px}
+.skin{position:absolute;inset:0;background:#ffffff59}
+.num{position:absolute;transform:translate(-50%,-50%);font-weight:bold;line-height:1;color:#20262b;white-space:nowrap}
+.skin{transition:background .25s}.hit .skin{background:#ffd84d}.gold .hit .skin{background:#fffbe6}.num.hit{color:#cf2a2a}
+.num.under{text-decoration:underline;text-underline-offset:.12em;text-decoration-thickness:.09em}
+.pip{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:#20262b;box-shadow:inset 0 2px 3px #000a}
+.pip.one{width:27px;height:27px;margin:-13.5px;background:#cf2a2a;box-shadow:inset 0 3px 4px #7009}
+.txt{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;font-weight:bold;line-height:1.15;overflow-wrap:anywhere;word-break:auto-phrase;color:#20262b}
+.shadow{width:130px;height:130px;left:-65px;top:-65px;background:radial-gradient(closest-side,#0009 35%,#0000)}
+#result{position:absolute;left:0;right:0;top:16px;text-align:center;color:#fff;pointer-events:none;transition:opacity .2s}
+#result b{display:block;font-size:clamp(44px,10vh,84px);line-height:1.1}
+#result span{font-size:18px}
+#result.words b{font-size:clamp(26px,6vh,52px);padding:0 16px;overflow-wrap:anywhere}
+#edit{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px}
+#edit[hidden]{display:none}
+textarea{font:inherit;font-size:15px;line-height:1.5;width:min(100%,340px);height:104px;padding:6px 10px;border:1px solid #8aa394;border-radius:6px;background:#fff;color:inherit;resize:vertical}
+#bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 22px;padding:14px 20px}
+button,select{font:inherit}
+#roll{padding:10px 40px;border:0;border-radius:6px;background:#23774a;color:#fff;font-size:19px;font-weight:bold;cursor:pointer}
+#roll:disabled{opacity:.5;cursor:default}
+select{padding:5px 8px;border:1px solid #8aa394;border-radius:6px;background:#fff;color:inherit}
+:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+#log{flex-basis:100%;text-align:center;font-size:14px;min-height:1.5em}
+#pop,#lang{padding:5px 14px;border:1px solid #8aa394;border-radius:6px;background:none;color:inherit;font-size:14px;cursor:pointer}
+/* 小窓の中 */
+body.mini{display:block;overflow:auto}
+.mini #bar{gap:14px 18px;padding:16px;min-height:100%;align-content:flex-start}
+.mini #roll{order:-1;flex:1 1 100%;padding:14px}
+#home{color:#1d6b41;font-size:14px}
+.mini textarea{width:100%;height:200px}
+</style></head><body>
+<div id="stage"><div id="floor"></div><div id="result" aria-live="polite"><b id="sum"></b><span id="detail"></span></div></div>
+<div id="bar">
+  <a id="home" href="index.html" data-en="← Contents">← 目次</a>
+  <label><span data-en="Dice">サイコロ</span> <select id="mode" autocomplete="off"><optgroup label="文字" data-en-label="Words"><option value="w6" data-en="Words, 6 sides">文字 6 面</option><option value="w12" data-en="Words, 12 sides">文字 12 面</option></optgroup><optgroup label="数字" data-en-label="Numbers"><option value="n4" data-en="d4 (read the top corner)">4 面（上の頂点を読む）</option><option value="n4b" data-en="d4 (read the bottom edge)">4 面（底辺を読む）</option><option value="n6" data-en="d6">6 面</option><option value="n8" data-en="d8">8 面</option><option value="n10" data-en="d10">10 面</option><option value="n12" data-en="d12">12 面</option><option value="n20" data-en="d20">20 面</option><option value="n100" data-en="d100 (two d10s)">100（10 面 2 個）</option></optgroup></select></label>
+  <label><span data-en="Number">個数</span> <select id="n" autocomplete="off"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <button id="roll" type="button" data-en="Roll">振る</button>
+  <label><input id="snd" type="checkbox" autocomplete="off" checked> <span data-en="Sound">音</span></label>
+  <button id="pop" type="button" data-en="Pop out">小窓で出す</button>
+  <button id="lang" type="button"></button>
+  <div id="edit"><textarea id="items" autocomplete="off" spellcheck="false" aria-label="面に書く言葉（1 行に 1 つ）" data-en-label="Words on the faces (one per line)" placeholder="1 行に 1 つ"></textarea><label><input id="uniq" type="checkbox" autocomplete="off" checked> <span data-en="No repeats">同じものを出さない</span></label></div>
+  <div id="log"></div>
+</div>
+<script>
+// 操作部は小窓（別の文書）へ移ることがあるので、要素は最初に全部覚えておく
+const EL=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e])),$=id=>EL[id],GAP=145;
+// 言語の決め方と記憶するキーは、index.html・draw.html と同じ
+const query=new URLSearchParams(location.search),english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(query.get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
+const J=(ja,en)=>english?en:ja;
+document.documentElement.lang=J('ja','en');
+if(english){document.title='Dice - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute(e.tagName==='OPTGROUP'?'label':'aria-label',e.dataset.enLabel);$('items').placeholder='One per line'}
+if(query.has('lang'))$('home').href='index.html?lang='+J('ja','en');
+// 小窓の中で押しても、表の画面のほうを移す
+$('home').onclick=e=>{e.preventDefault();location.href=$('home').getAttribute('href')};
+$('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
+$('lang').onclick=()=>{save();const v=J('en','ja'),u=new URL(location);u.searchParams.delete('lang');try{localStorage.setItem('tournament-lang',v)}catch{u.searchParams.set('lang',v)}location.href=u};
+const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+const el=(c,p)=>{const e=document.createElement('div');e.className=c;p.append(e);return e};
+// 立体は面の向き（法線）だけで決める。床が XY 平面、上が +Z。4 面のほかは向かい合う面があるので、止まると上の面が水平になる
+const PHI=(1+Math.sqrt(5))/2,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mul=(a,k)=>a.map(x=>x*k),add=(a,b)=>a.map((x,i)=>x+b[i]),unit=a=>mul(a,1/Math.hypot(...a));
+const turn3=([a,b,c])=>[[a,b,c],[c,a,b],[b,c,a]],CORNER=[[1,1,1],[1,1,-1],[1,-1,1],[-1,1,1]];
+// 向かい合う 2 面の片方だけを並べる。もう片方は反対向き
+const HALF={
+  6:[[0,0,1],[0,1,0],[1,0,0]],
+  8:CORNER,
+  10:[0,1,2,3,4].map(k=>{const a=k*72*Math.PI/180,e=42*Math.PI/180;return[Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)]}),
+  12:[...turn3([0,1,PHI]),...turn3([0,-1,PHI])],
+  20:[...CORNER,...turn3([0,1/PHI,PHI]),...turn3([0,-1/PHI,PHI])]};
+const solids={};
+function solid(N){
+  if(solids[N])return solids[N];
+  // 向かい合う目の和は N+1。大きい目が片側に寄らないよう、1 組おきに表裏を入れ替える（6 面は 1・2・3 の並びを保つ）
+  // 4 面だけは向かい合う面がない。目 v は、面 v の向かいの頂点を指す
+  const normals=N===4?[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(unit):[];HALF[N]?.forEach((h,i)=>{const n=unit(h),m=N>6&&i%2?mul(n,-1):n;normals[i]=m;normals[N-1-i]=mul(m,-1)});
+  // 頂点は、3 つの面が交わる点のうち、ほかのどの面からもはみ出さないもの
+  let V=[];
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)for(let k=j+1;k<N;k++){
+    const[a,b,c]=[normals[i],normals[j],normals[k]],det=dot(a,cross(b,c));if(Math.abs(det)<1e-6)continue;
+    const p=mul(add(add(cross(b,c),cross(c,a)),cross(a,b)),1/det);
+    if(normals.every(n=>dot(n,p)<1+1e-6)&&!V.some(v=>Math.hypot(...add(v,mul(p,-1)))<1e-6))V.push(p)}
+  const R=N===6?40:(N===4?78:72)/Math.max(...V.map(v=>Math.hypot(...v)));V=V.map(v=>mul(v,R));
+  const faces=normals.map((n,i)=>{
+    const c=mul(n,R),own=V.filter(v=>Math.abs(dot(n,v)-R)<1e-4).map(v=>add(v,mul(c,-1)));
+    // 文字の上の向き。6 面は辺、10 面は軸の頂点、ほかは頂点のほうへ
+    const aims=N===6?HALF[6].flatMap(h=>[h,mul(h,-1)]).filter(h=>Math.abs(dot(h,n))<.5):N===10?own.filter(v=>{const p=add(v,c);return Math.hypot(p[0],p[1])<1e-4}):own;
+    const up=unit(aims.reduce((a,b)=>dot(unit(b),[.01,-.5,1])>dot(unit(a),[.01,-.5,1])+1e-9?b:a)),y=mul(up,-1),x=cross(y,n);
+    const pts=own.map(v=>[dot(v,x),dot(v,y)]).sort((a,b)=>Math.atan2(a[1],a[0])-Math.atan2(b[1],b[0]));
+    // 面の中でいちばん大きな円が入る位置に文字を置く
+    const room=t=>Math.min(...pts.map((p,k)=>{const q=pts[(k+1)%pts.length];return Math.abs((q[0]-p[0])*(p[1]-t)-p[0]*(q[1]-p[1]))/Math.hypot(q[0]-p[0],q[1]-p[1])}));
+    let ty=0;for(let t=-20;t<=20;t+=.5)if(room(t)>room(ty)+.01)ty=t;
+    // 4 面は、面の 3 つの角に、その頂点の目を書く
+    const tips=N===4?own.map(v=>({x:dot(v,x),y:dot(v,y),value:1+normals.findIndex(m=>dot(m,add(v,c))<-2*R)})):null;
+    return{value:i+1,n,pts,tips,ty,r:room(ty),half:Math.max(...pts.flat().map(Math.abs)),
+      place:k=>new DOMMatrix([...x,0,...y,0,...n,0,...mul(c,k),1]),
+      up:new DOMMatrix([...x,0,...y,0,...n,0,0,0,0,1]).inverse()}});
+  return solids[N]={N,V,faces};
+}
+const PIPS={1:[[50,50]],2:[[27,27],[73,73]],3:[[25,25],[50,50],[75,75]],4:[[27,27],[73,27],[27,73],[73,73]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[28,50],[28,76],[72,24],[72,50],[72,76]]};
+const ROWS={1:[1],2:[2],3:[3],4:[2,2],5:[3,2],6:[3,3]};
+const LIGHT=[-.35,-.25,.9],WHITE=[255,251,240],GOLD=[255,214,120];
+const SAMPLE=J('司会\n書記\n発表\nタイム係\n買い出し\n休み','Host\nNotes\nSpeaker\nTimer\nSnacks\nDay off');
+const words=()=>$('mode').value[0]==='w',sides=()=>parseInt($('mode').value.slice(1)),items=()=>$('items').value.split('\n').map(x=>x.trim()).filter(Boolean);
+// 100 は 1 行に 1 組（十の位と一の位）ずつ置く
+const layout=()=>sides()===100?Array(+$('n').value).fill(2):ROWS[$('n').value];
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.floor(rnd()*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+let dice=[],busy=false,ac,log=[];
+
+function build(){
+  // 100 は 2 個で 1 組なので、3 組まで
+  const pair=sides()===100;for(const o of $('n').options)o.disabled=pair&&+o.value>3;
+  if(pair&&+$('n').value>3)$('n').value=3;
+  $('floor').replaceChildren();dice=[];
+  const rows=layout(),shape=solid(pair?10:sides()),cube=shape.N===6;
+  rows.forEach((c,r)=>{for(let i=0;i<c;i++){
+    const shadow=el('shadow',$('floor')),body=el('die'+(cube?' cube':'')+(pair&&!i?' gold':''),$('floor'));
+    const box=(e,h,m)=>{e.style.cssText+=`;width:${2*h}px;height:${2*h}px;left:${-h}px;top:${-h}px;transform:${m}`};
+    const faces=shape.faces.map(F=>{
+      const h=F.half,poly=k=>`polygon(${F.pts.map(p=>`${h+(p[0])*k}px ${h+(p[1])*k}px`)})`;
+      if(cube)box(el('core',body),h-2.5,F.place(.9625));
+      const f=el('face',body);box(f,h,F.place(1));
+      if(!cube){f.style.clipPath=poly(1);el('skin',f).style.clipPath=poly(.95)}
+      return{F,f,ink:el('ink',f)}});
+    dice.push({shape,shadow,body,faces,part:pair?(i?'one':'ten'):'',tint:pair&&!i?GOLD:WHITE,x:(i-(c-1)/2)*GAP,y:(r-(rows.length-1)/2)*GAP})}});
+}
+function fit(){const w=$('stage').clientWidth,h=$('stage').clientHeight,rows=layout();
+  $('floor').style.transform=`translateY(${h*.09}px) scale(${Math.min(2.2,w/(rows[0]*GAP+60),h/(rows.length*GAP+190))}) rotateX(${solid(sides()===100?10:sides()).N>10?25:sides()>=10?31:38}deg)`}
+// 面に書く数字。100 のときの 10 面は、十の位が 00〜90、一の位が 0〜9
+const label=(d,v)=>d.part==='ten'?v%10+'0':d.part==='one'?String(v%10):String(v);
+// 面に目か文字を描く。文字は、上の面（top）に word を、残りの面に others を順に書く
+function paint(d,top,word,others){
+  let k=0;
+  for(const{F,f,ink}of d.faces){
+    const v=F.value,at=e=>{e.style.left=F.half+'px';e.style.top=F.half+F.ty+'px';return e};ink.replaceChildren();
+    if(word===undefined){
+      if(d.shape.N===6){for(const[x,y]of PIPS[v]){const p=el('pip'+(v===1?' one':''),ink);p.style.left=x+'%';p.style.top=y+'%'}continue}
+      // 頂点を読む形は角の近くに、底辺を読む形はその角の向かいの辺の近くに書く。どちらも同じ目が正しい向きに見える
+      if(F.tips){const k=$('mode').value==='n4b'?-.28:.47;for(const t of F.tips){const e=el('num',ink);e.dataset.v=t.value;e.textContent=t.value;
+        e.style.cssText=`left:${F.half+t.x*k}px;top:${F.half+t.y*k}px;font-size:28px;transform:translate(-50%,-50%) rotate(${Math.atan2(t.x,-t.y)}rad)`}continue}
+      const s=label(d,v),e=at(el('num'+(s==='6'||s==='9'?' under':''),ink));e.textContent=s;e.style.fontSize=F.r*(s.length>1?1.12:1.3)+'px';continue}
+    const t=at(el('txt',ink)),c=d.shape.N===6;t.style.width=F.r*(c?1.8:1.72)+'px';t.style.height=F.r*(c?1.8:1.3)+'px';
+    t.textContent=v===top?word:others[k++%others.length];
+    // 英字の単語は、途中で切らずに入る大きさを先に探す。小さくなりすぎるときだけ、途中で折り返す
+    const fits=min=>{for(let z=30;z>=min;z--){t.style.fontSize=z+'px';if(t.scrollHeight<=t.clientHeight&&t.scrollWidth<=t.clientWidth)return true}return false};
+    if(/[a-z]{2}/i.test(t.textContent)){t.style.overflowWrap='normal';if(fits(11))continue;t.style.overflowWrap=''}
+    fits(8)}
+}
+
+// 止まったら、出た面（4 面は出た目の数字）に色を付ける。6 面は見れば分かるので付けない
+function mark(d,on){for(const{F,f,ink}of d.faces){
+  if(d.shape.N===4)for(const e of ink.children)e.classList.toggle('hit',on&&+e.dataset.v===d.value);
+  else f.classList.toggle('hit',on&&F.value===d.value)}}
+
+function pose(d,x,y,lift,angle,axis){
+  const m=new DOMMatrix().rotateAxisAngle(axis[0],axis[1],0,angle).multiply(d.rest);
+  // いちばん低い頂点がちょうど床に付く高さ
+  let z=0;for(const v of d.shape.V)z=Math.max(z,-(m.m13*v[0]+m.m23*v[1]+m.m33*v[2]));z+=lift;
+  d.body.style.transform=`translate3d(${x}px,${y}px,${z}px) ${m}`;
+  d.shadow.style.transform=`translate3d(${x+lift*.25}px,${y+lift*.2}px,.5px) scale(${1+lift/300})`;
+  d.shadow.style.opacity=Math.max(.25,1-lift/260);
+  for(const{F:{n},f}of d.faces){
+    const nx=m.m11*n[0]+m.m21*n[1]+m.m31*n[2],ny=m.m12*n[0]+m.m22*n[1]+m.m32*n[2],nz=m.m13*n[0]+m.m23*n[1]+m.m33*n[2];
+    const l=nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2],b=d.shape.N===6?.72+.28*Math.max(-.6,l):.6+.4*Math.max(-.5,l);
+    f.style.backgroundColor=`rgb(${d.tint.map(c=>c*b)})`}
+}
+// 転がる音（ポコポコ）: [高さ Hz, 強さ, 消えるまでの秒]。1 回の着地で 1 発だけ鳴らす
+const SOFT=[[190,1,.11],[385,.3,.06]];
+function poko(ctx,at,i,n){
+  const vol=.32/(i+1)/Math.sqrt(n),tune=.88+Math.random()*.24;at+=Math.random()*.02*n;
+  for(const[hz,v,len]of SOFT){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.setValueAtTime(hz*tune*1.12,at);o.frequency.exponentialRampToValueAtTime(hz*tune,at+.02);
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol*v,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+len*2);
+    o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+len*2+.01)}
+}
+function clack(i){if($('snd').checked&&ac&&ac.state==='running')poko(ac,ac.currentTime,i,dice.length)}
+// 跳ねる区間 [始まり, 終わり, 高さ]。1 つ目は投げ込みの落下
+const HOPS=[[-.2,.2,230],[.2,.48,95],[.48,.68,34],[.68,.8,9]];
+function roll(){
+  if(busy)return;
+  const list=words()?items():null;
+  if(list&&!list.length){$('sum').textContent='';$('detail').textContent=J('面に書く言葉を入れてください','Enter some words for the faces');$('result').style.opacity=1;$('items').focus();return}
+  busy=true;$('mode').disabled=$('items').disabled=$('roll').disabled=$('n').disabled=true;$('result').style.opacity=0;
+  const dir=(rnd()*50-25)*Math.PI/180,side=rnd()<.5?1:-1,vx=Math.cos(dir)*side,vy=Math.sin(dir);
+  let pool=[];
+  for(const d of dice){
+    d.value=1+Math.floor(rnd()*d.shape.N);               // 目は投げる前に決まる。動きは見せるためのもの
+    if(list){
+      // 言葉がいくつあっても、どれも同じ確率で上に出る。面に載りきらない分は、振るたびに入れ替わる
+      if(!pool.length||!$('uniq').checked)pool=shuffle(list.map((_,i)=>i));
+      const i=pool.pop();d.word=list[i];paint(d,d.value,d.word,[...shuffle(list.filter((_,j)=>j!==i)),d.word])}
+    else paint(d);
+    // 数字と文字は読めるように、傾きを抑えて止める
+    d.rest=new DOMMatrix().rotate(0,0,list?rnd()*36-18:d.shape.N===6?rnd()*360:rnd()*60-30);
+    if(d.shape.N===4)d.rest.rotateAxisAngleSelf(0,1,0,180);   // 出た目の面を下にして、向かいの頂点を上に向ける
+    d.rest.multiplySelf(d.shape.faces[d.value-1].up);mark(d,false);
+    d.turn=90*(8+Math.floor(rnd()*5));d.k=.75+rnd()*.5;d.hop=0;
+    const j=(rnd()-.5)*.7;d.axis=[-vy+j*vx,vx+j*vy]}
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,T=calm?1:1900,t0=performance.now();
+  (function frame(now){
+    const t=Math.min(1,Math.max(0,(now-t0)/T)),far=1000*(1-t)**2.4;
+    for(const d of dice){
+      const i=HOPS.findIndex(h=>t<h[1]),h=HOPS[i];let lift=0;
+      if(h){const u=(t-h[0])/(h[1]-h[0]);lift=4*h[2]*d.k*u*(1-u)}
+      const hop=i<0?HOPS.length:i;if(hop>d.hop){d.hop=hop;clack(hop-1)}
+      const r=Math.max(0,1-t/.86);
+      pose(d,d.x-vx*far,d.y-vy*far,lift,-d.turn*r**1.5,d.axis)}
+    t<1?requestAnimationFrame(frame):done();
+  })(t0);
+}
+function done(){
+  const w=words(),pair=sides()===100,v=w?dice.map(d=>d.word):pair?dice.filter(d=>d.part==='ten').map(d=>(d.value%10*10+dice[dice.indexOf(d)+1].value%10)||100):dice.map(d=>d.value);
+  const sum=w?v.join(J('・',', ')):v.reduce((a,b)=>a+b,0);
+  for(const d of dice)mark(d,true);
+  $('result').className=w?'words':'';
+  $('sum').textContent=sum;$('detail').textContent=!w&&v.length>1?v.join(' + ')+(v.every(x=>x===v[0])?J('　ゾロ目！','  All the same!'):''):'';
+  $('result').style.opacity=1;log=[sum,...log].slice(0,12);$('log').textContent=J('これまで: ','So far: ')+log.join(w?' ／ ':'、');
+  busy=false;$('mode').disabled=$('items').disabled=$('roll').disabled=$('n').disabled=false;
+}
+function go(){try{ac=ac||new AudioContext();ac.resume()}catch{}roll()}
+$('roll').onclick=$('stage').onclick=go;
+const KEYS=['mode','n','snd','items','uniq'],prop=k=>k==='uniq'||k==='snd'?'checked':'value';
+// 見本のままの言葉は覚えず、言語を変えたら見本もその言語にする
+function save(){try{localStorage.setItem('dice-settings',JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,k==='items'&&$(k).value===SAMPLE?null:$(k)[prop(k)]]))))}catch{}}
+function reset(){save();log=[];$('log').textContent='';$('edit').hidden=!words();build();fit();go()}
+$('n').onchange=$('mode').onchange=reset;$('uniq').onchange=save;
+$('snd').onchange=()=>{save();try{ac=ac||new AudioContext();ac.resume().then(()=>[0,530,910,1140].forEach((t,i)=>setTimeout(()=>clack(i),t)))}catch{}};
+$('items').oninput=()=>{save();if(busy)return;const l=items();$('result').style.opacity=0;if(l.length)dice.forEach((d,i)=>{mark(d,false);const k=i%l.length;paint(d,d.value,l[k],[...l.slice(k+1),...l.slice(0,k+1)])})};
+const onKey=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat&&!e.target.closest('a,button,select,input,textarea')){e.preventDefault();go()}};
+addEventListener('keydown',onKey);
+// 小窓: Chrome では常に手前に出る小窓、使えないブラウザでは普通の別ウィンドウに操作部を移す
+let mini=null;
+$('pop').onclick=async()=>{
+  if(mini){mini.close();return}
+  try{ac=ac||new AudioContext();ac.resume()}catch{}
+  let w=null;try{w=await window.documentPictureInPicture?.requestWindow({width:360,height:560})}catch{}
+  w=w||window.open('','dice-panel','popup,width=360,height=560');
+  if(!w){$('log').textContent=J('小窓を開けませんでした。ブラウザのポップアップの許可を確かめてください','Could not open the pop-out window. Check that your browser allows pop-ups');return}
+  mini=w;w.document.title=J('サイコロの操作','Dice controls');w.document.documentElement.lang=J('ja','en');
+  w.document.head.append(document.querySelector('style').cloneNode(true));
+  w.document.body.className='mini';w.document.body.append($('bar'));$('pop').textContent=J('元に戻す','Put back');
+  w.addEventListener('keydown',onKey);
+  w.addEventListener('pagehide',()=>{if(mini!==w)return;mini=null;document.body.append($('bar'));$('pop').textContent=J('小窓で出す','Pop out')});
+};
+addEventListener('pagehide',()=>mini?.close());
+new ResizeObserver(fit).observe($('stage'));
+$('items').value=SAMPLE;
+try{const o=JSON.parse(localStorage.getItem('dice-settings'))||{};for(const k of KEYS)if(k in o)$(k)[prop(k)]=o[k]??SAMPLE}catch{}
+const q=+query.get('n');if(q>=1&&q<=6)$('n').value=Math.floor(q);
+$('edit').hidden=!words();build();fit();roll();
+</script></body></html>

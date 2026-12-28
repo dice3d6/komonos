@@ -2,11 +2,12 @@
 
 [日本語](../manual.md)
 
-How to use “Tournament Draw”, “Group Box Draw” and “Drum Pickup”.
+How to use “Tournament Draw”, “Group Box Draw”, “Drum Pickup” and “Dice”.
 
 - **Tournament Draw** — Draws a knockout tournament for 2 to 512 players and records the results
 - **Group Box Draw** — Splits players into groups ([Group Box Draw](#group-box-draw))
 - **Drum Pickup** — Spins the drum to pick one item ([Drum Pickup](#drum-pickup))
+- **Dice** — Rolls dice with words or numbers ([Dice](#dice))
 
 - Just open it in a browser (to get the files, see [Getting started](install.md))
 - Choose one on the contents page (`index.html`) and press “Open”. “← Contents” in the control panel takes you back
@@ -382,6 +383,26 @@ Spins the drum to pick one item and shows it across the whole screen. It starts 
 - Items and settings are remembered separately from Tournament Draw and Group Box Draw. Images are not remembered
 - Press P to hide the control panel
 
+## Dice
+
+Rolls dice. Write names or topics on the faces, or use number dice.
+
+1. Choose the kind under “Dice” and how many under “Number”
+2. Press “Roll”, click the table, or press the space bar or Enter
+
+![The Dice screen](images/dice.jpg)
+
+- **Words (6 or 12 sides)** — Write the words for the faces in the box below, one per line
+  - You can have more words than faces. The words on the faces change with each roll, and every word has the same chance
+  - With “No repeats” on, dice rolled together never show the same word (unless there are more dice than words)
+- **Numbers (d4, d6, d8, d10, d12, d20)** — Shows the total and each die
+  - The d4 comes in two styles: read the top corner, or read the bottom edge. Either way the result turns red
+- **d100** — The yellow d10 is the tens and the white d10 is the ones. “00” and “0” count as 100. Up to 3 pairs
+- The result is decided before the roll by the browser's cryptographic random numbers. The tumbling does not affect it
+- “Pop out” moves the controls to a small separate window, leaving only the dice and the result on the main screen
+- The last 12 results are listed below. They are cleared when you change the kind or number, or reopen the page
+- The kind, number, words and sound setting are remembered in this browser
+
 ## Matchup overview
 
 When the draw is complete, every matchup appears automatically in an “A VS B” box (also after “Draw the rest at once”).
@@ -594,6 +615,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Drum Pickup needs `drum-pickup.html` and `drum.js`. Everything works without the internet, including video export
+- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Drum Pickup needs `drum-pickup.html` and `drum.js`. Dice needs only `dice.html`. Everything works without the internet, including video export
 - To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported

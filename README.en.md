@@ -46,6 +46,7 @@ Just open it in a browser. There is nothing to install for the tool itself.
 | `tournament-draw.html` | Tournament Draw |
 | `group-box-draw.html` | Group Box Draw |
 | `drum-pickup.html` | Drum Pickup |
+| `dice.html` | Dice |
 
 - “Try with sample images” on the contents page adds an “Add sample images” button; otherwise the same as “Open”
 - Tournament Draw and Group Box Draw share `draw.html`, which does the actual work
