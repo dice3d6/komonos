@@ -27,9 +27,10 @@ input[type=color]{width:44px;height:28px;padding:2px;vertical-align:middle;borde
 #cChips{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.chipHead{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:2px}
 .chip{padding:8px 0;font-size:12px;border:1px solid var(--bd);white-space:nowrap;overflow:hidden}.chip[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}
 #pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.pic{display:flex;flex-direction:column;align-items:center;gap:4px}.pic canvas{width:80px;height:80px;cursor:grab;touch-action:none}
-.pic input{width:92px;box-sizing:border-box;text-align:center;font:inherit;font-size:12px;background:var(--field);color:inherit;border:1px solid var(--bd);border-radius:4px}#picBox p{margin:10px 0 4px;font-size:12px;line-height:1.6;color:var(--mut)}
+.pic button{padding:3px 8px;font-size:12px}.pic input{width:92px;box-sizing:border-box;text-align:center;font:inherit;font-size:12px;background:var(--field);color:inherit;border:1px solid var(--bd);border-radius:4px}#picBox p{margin:10px 0 4px;font-size:12px;line-height:1.6;color:var(--mut)}
 #blkSec p{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--mut)}#blkList{margin-top:8px;font-size:13px}#blkList label{display:block;margin:4px 0}#blkList input{width:58px}#movie{margin-top:10px}#movie video,#shotBox img{display:block;width:100%;margin-top:10px;background:#000}#movie progress{width:100%;margin-top:8px}#movie p,#shotBox p{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--mut)}
 #shotBox a[hidden]{display:none}#movie a,#shotBox a:not([hidden]){display:inline-block;margin-top:8px;padding:9px 18px;border-radius:6px;background:#d9a441;color:#1b1406;font-weight:bold;text-decoration:none}
+#crop{margin-top:10px;padding:10px;border:1px solid var(--gold);border-radius:8px}#cropCv{display:block;margin:6px auto;max-width:100%;cursor:crosshair;touch-action:none}#cropSize{width:170px;vertical-align:middle}
 body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{display:none!important}
 #panel.solo{flex:1 1 100%;height:100%;border:0}
 @media(max-width:820px){body{flex-direction:column}#stage{flex:0 0 60%}#panel{flex:1 1 40%;height:auto;border-left:0}}
@@ -48,7 +49,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <div class="bar dr"><label>対戦決定のクローズアップ <select id="duelLen" autocomplete="off"><option value="0">出さない</option><option value="2.5">短め</option><option value="4" selected>ふつう</option><option value="6">長め</option><option value="stop">停止（押すまで）</option></select></label></div>
 <div class="bar"><label>速さ <select id="speed"><option value=".6">ゆっくり</option><option value="1" selected>ふつう</option><option value="1.8">はやい</option><option value="3">とてもはやい</option></select></label><label><input type="checkbox" id="snd" checked> 音</label></div></section>
 <section class="lk"><h2>参加者</h2><div class="bar"><label>人数 <input type="number" id="num" min="2" max="64" value="64"></label><button id="add" class="sub">画像を追加</button><button id="addSample" hidden class="sub">見本の画像を付ける</button><input type="file" id="file" accept="image/*" multiple hidden></div>
-<div id="picBox" hidden><p>玉になったときの切り抜き: ドラッグで位置、ホイールで大きさ、下の欄で名前を変えられます。 <button id="clearPics" class="sub" style="padding:4px 10px">画像をすべて外す</button></p><div id="pics"></div></div>
+<div id="picBox" hidden><p><b style="color:var(--fg,inherit);font-size:13px">参加者の画像</b><br>下の丸は、玉になったときの見た目です。「玉の位置」を押すと、画像のどこを玉にするかを決められます。画像に ◯ があれば、初めからそこが玉になります。名前は下の欄で変えられます。 <button id="clearPics" class="sub" style="padding:4px 10px">画像をすべて外す</button></p><div id="pics"></div><div id="crop" hidden><p class="note"><b id="cropName"></b> の玉にする位置。画像の上をクリックかドラッグ</p><canvas id="cropCv"></canvas><label>大きさ <input type="range" id="cropSize" min="8" max="100" step="1" autocomplete="off"></label><div class="bar"><button id="cropFind" class="sub">◯ を探す</button><button id="cropMid" class="sub">中央に戻す</button><button id="cropAll" class="sub">全部の画像に同じ位置</button><button id="cropEnd" class="sub">閉じる</button></div><p id="cropMsg" class="note"></p></div></div>
 <details><summary>名前（1 行に 1 人・最大 64 人）</summary><textarea id="names"></textarea><button id="namesReset" class="sub">名前を見本に戻す</button></details></section>
 <section class="lk dr" id="blkSec"><h2>ブロック</h2><div class="bar"><label>分け方 <select id="blkMode" autocomplete="off"><option value="none">分けない</option><option value="num">ブロックの数で分ける</option><option value="per">1 ブロックの人数で分ける</option><option value="free">ブロックごとに決める</option></select></label>
 <label id="blkNumL" hidden>ブロックの数 <input type="number" id="blkNum" min="2" max="26" value="4"></label><label id="blkPerL" hidden>1 ブロックの人数（最大） <input type="number" id="blkPer" min="2" max="32" value="8"></label></div>
@@ -930,7 +931,27 @@ function bake(p){   // 正方形に切り抜いて丸くし、画像の色から
   for(const q of balls)if(q.pic===p)q.col=p.col;
 }
 const refresh=()=>{saveSet();if(phase==='idle')reset();else $('msg').textContent='参加者の変更は「最初から」を押すと反映されます'};
-function picFrom(src){const p={src,zoom:1,cx:src.width/2,cy:src.height*(src.height>src.width?.4:.5)};const at=n=>{const k=Math.min(1,n/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,src.width*k);c.height=Math.max(1,src.height*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c};p.full=at(640);p.mid=at(200);p.low=at(90);bake(p);return p}
+// 画像の中の ◯ を探す。輪郭の向きから中心の候補を集め、円周のほとんどに輪郭がある円だけを採る。見つからなければ null
+function findCircle(src){
+  const k=Math.min(1,200/Math.max(src.width,src.height)),iw=Math.max(1,Math.round(src.width*k)),ih=Math.max(1,Math.round(src.height*k)),P=3,w=iw+2*P,h=ih+2*P,half=Math.min(iw,ih)/2;if(half<12)return null;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,P,P,iw,ih);const d=g.getImageData(0,0,w,h).data;
+  const ch=[0,1,2,3].map(j=>{const a=new Float32Array(w*h);for(let i=0;i<a.length;i++){const al=d[i*4+3]/255;a[i]=j<3?d[i*4+j]*al+255*(1-al):d[i*4+3]}return a});
+  const gx=new Float32Array(w*h),gy=new Float32Array(w*h),pts=[];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;let bm=0,bx=0,by=0;
+    for(const a of ch){const X=a[i+1-w]+2*a[i+1]+a[i+1+w]-a[i-1-w]-2*a[i-1]-a[i-1+w],Y=a[i+w-1]+2*a[i+w]+a[i+w+1]-a[i-w-1]-2*a[i-w]-a[i-w+1],q=X*X+Y*Y;if(q>bm){bm=q;bx=X;by=Y}}
+    if(bm>100*100){const q=Math.sqrt(bm);gx[i]=bx/q;gy[i]=by/q;pts.push(i)}}
+  const r0=Math.max(9,half*.16),acc=new Float32Array(w*h);
+  for(const i of pts){const x=i%w,y=i/w|0;for(const q of[1,-1])for(let R=r0;R<=half+1;R++){const X=Math.round(x+q*R*gx[i]),Y=Math.round(y+q*R*gy[i]);if(X<0||Y<0||X>=w||Y>=h)break;acc[Y*w+X]++}}
+  const sm=new Float32Array(w*h),cand=[];for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;sm[i]=acc[i]+acc[i-1]+acc[i+1]+acc[i-w]+acc[i+w]+acc[i-w-1]+acc[i-w+1]+acc[i+w-1]+acc[i+w+1]}
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x,v=sm[i];if(v>12&&v>=sm[i-1]&&v>=sm[i+1]&&v>=sm[i-w]&&v>=sm[i+w])cand.push(i)}
+  cand.sort((a,b)=>sm[b]-sm[a]);let best=null;const N=72;
+  const ring=(X,Y,R,N)=>{let a=0,b=0;for(let t=0;t<N;t++){const u=Math.cos(t/N*2*Math.PI),v=Math.sin(t/N*2*Math.PI);let s=0;for(let e=-1;e<=1;e++){const j=Math.round(Y+v*(R+e))*w+Math.round(X+u*(R+e)),q=(gx[j]||0)*u+(gy[j]||0)*v;if(Math.abs(q)>Math.abs(s))s=q}if(s>.93)a++;else if(s<-.93)b++}return Math.max(a,b)/N};
+  for(const i of cand.slice(0,60))for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const X=i%w+ox,Y=(i/w|0)+oy,lim=Math.min(X-P,Y-P,iw+P-X,ih+P-Y)+1.5;
+    for(let R=r0;R<=lim;R++){if(ring(X,Y,R,16)<.7)continue;const f=ring(X,Y,R,N);if(f<.8)continue;const v=f+.5*R/half;if(!best||v>best.v)best={v,f,x:(X-P+.5)/k,y:(Y-P+.5)/k,r:(R-1)/k}}}
+  return best}
+const ZMAX=12.5,midOf=p=>({zoom:1,cx:p.src.width/2,cy:p.src.height*(p.src.height>p.src.width?.4:.5)});
+function toCircle(p){const c=findCircle(p.src);if(!c)return false;p.zoom=Math.max(1,Math.min(ZMAX,Math.min(p.src.width,p.src.height)/2/c.r));p.cx=c.x;p.cy=c.y;return true}
+function picFrom(src,find=true){const p={src};Object.assign(p,midOf(p));if(find)p.found=toCircle(p);const at=n=>{const k=Math.min(1,n/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,src.width*k);c.height=Math.max(1,src.height*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c};p.full=at(640);p.mid=at(200);p.low=at(90);bake(p);return p}
 // 見本の画像: パブリックドメインの絵を、画像のない参加者に付ける。2 周目は左右を反転して、同じ絵を見分けられるようにする
 function samplePic(im,flip){
   const c=document.createElement('canvas'),w=c.width=im.naturalWidth,h=c.height=im.naturalHeight,g=c.getContext('2d');if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0);return c}
@@ -946,26 +967,43 @@ async function addSamples(){
   }catch{$('msg').textContent='見本の画像を読み込めませんでした。samples.js が index.html と同じ場所にあるか確かめてください';return}
   showPics();refresh()}
 async function addFiles(files){
-  let a=lines(),bad=0,over=0;files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  let a=lines(),bad=0,over=0,found=0;files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
   if($('names').value.trim()===NAMES.slice(0,a.length).join('\n'))a=[];   // 見本の名前のままなら置き換える
   for(const f of files){const base=f.name.normalize().replace(/\.[^.]+$/,'').trim()||'画像';let name=base,i=2;while(a.includes(name)&&pics.has(name))name=base+' '+i++;   // 同じ名前の人がいて画像がまだなら、その人の画像にする
     if(a.length>=64&&!a.includes(name)){over++;continue}
     const url=URL.createObjectURL(f);try{const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=url});const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),src=document.createElement('canvas');src.width=Math.max(1,Math.round(im.naturalWidth*k));src.height=Math.max(1,Math.round(im.naturalHeight*k));src.getContext('2d').drawImage(im,0,0,src.width,src.height);
-      const p=picFrom(src);pics.set(name,p);if(!a.includes(name))a.push(name)}catch{bad++}finally{URL.revokeObjectURL(url)}}
+      const p=picFrom(src);if(p.found)found++;pics.set(name,p);if(!a.includes(name))a.push(name)}catch{bad++}finally{URL.revokeObjectURL(url)}}
   $('names').value=a.join('\n');showPics();refresh();
-  if(bad||over)$('msg').textContent=[bad&&bad+' 枚は読み込めませんでした',over&&'64 人を超えた '+over+' 枚は入れていません'].filter(Boolean).join('。');
+  if(bad||over||found)$('msg').textContent=[found&&found+' 枚は、画像の中の ◯ を玉にしました',bad&&bad+' 枚は読み込めませんでした',over&&'64 人を超えた '+over+' 枚は入れていません'].filter(Boolean).join('。');
 }
 function showPics(){
-  const box=$('pics');box.textContent='';$('picBox').hidden=!pics.size;
+  const box=$('pics');box.textContent='';$('picBox').hidden=!pics.size;if(![...pics.values()].includes(cropping))openCrop(null);else drawCrop();
   for(const[name,p]of pics){const el=document.createElement('div'),c=document.createElement('canvas'),t=document.createElement('input');el.className='pic';c.width=c.height=168;t.value=name;t.setAttribute('aria-label','名前');
     const paint=()=>{const g=c.getContext('2d');g.clearRect(0,0,168,168);g.beginPath();g.arc(84,84,84,0,7);g.fillStyle=p.col;g.fill();g.drawImage(p.tex,10,10,148,148)};paint();
-    c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
-    c.onpointermove=e=>{if(!c.hasPointerCapture(e.pointerId))return;const k=Math.min(p.src.width,p.src.height)/p.zoom/74;p.cx-=e.movementX*k;p.cy-=e.movementY*k;bake(p);paint()};
-    c.addEventListener('wheel',e=>{e.preventDefault();p.zoom=Math.max(1,Math.min(6,p.zoom*Math.exp(-e.deltaY*.002)));bake(p);paint()},{passive:false});
+    p.show=paint;let slid=false;c.title='クリックすると、画像全体を見ながら玉の位置を決められます';c.onpointerdown=e=>{slid=false;c.setPointerCapture(e.pointerId)};
+    c.onpointermove=e=>{if(!c.hasPointerCapture(e.pointerId))return;const k=Math.min(p.src.width,p.src.height)/p.zoom/74;p.cx-=e.movementX*k;p.cy-=e.movementY*k;if(e.movementX||e.movementY)slid=true;bake(p);paint();drawCrop()};c.onclick=()=>{if(!slid)openCrop(p)};
+    c.addEventListener('wheel',e=>{e.preventDefault();p.zoom=Math.max(1,Math.min(ZMAX,p.zoom*Math.exp(-e.deltaY*.002)));bake(p);paint();drawCrop()},{passive:false});
     let cur=name;t.onchange=()=>{const v=t.value.normalize().trim(),a=lines();if(!v||a.includes(v)){t.value=cur;return}
       a[a.indexOf(cur)]=v;$('names').value=a.join('\n');pics.delete(cur);pics.set(v,p);for(const q of balls)if(q.pic===p)q.name=v;cur=v};
-    el.append(c,t);box.append(el)}
+    const e=document.createElement('button');e.className='sub';e.textContent='玉の位置';e.onclick=()=>openCrop(p);el.append(c,e,t);box.append(el)}
 }
+/* ---- 玉にする位置を、画像全体を見ながら決める ---- */
+let cropping=null;
+function openCrop(p){cropping=p;$('crop').hidden=!p;$('cropMsg').textContent='';if(!p)return;drawCrop();$('crop').scrollIntoView({block:'nearest'})}
+function drawCrop(){
+  const p=cropping;if(!p)return;const c=$('cropCv'),k=Math.min(270/p.src.width,260/p.src.height),w=Math.max(1,Math.round(p.src.width*k)),h=Math.max(1,Math.round(p.src.height*k));c.width=2*w;c.height=2*h;c.style.width=w+'px';
+  const g=c.getContext('2d'),r=Math.min(p.src.width,p.src.height)/p.zoom/2,q=2*k;g.fillStyle='#fffaf0';g.fillRect(0,0,2*w,2*h);g.drawImage(p.src,0,0,2*w,2*h);
+  g.beginPath();g.rect(0,0,2*w,2*h);g.moveTo(p.cx*q+r*q,p.cy*q);g.arc(p.cx*q,p.cy*q,r*q,0,2*Math.PI);g.fillStyle='rgba(8,12,18,.62)';g.fill('evenodd');g.beginPath();g.arc(p.cx*q,p.cy*q,Math.max(2,r*q-2),0,7);g.lineWidth=4;g.strokeStyle='#ffd469';g.stroke();
+  $('cropName').textContent=[...pics].find(([,v])=>v===p)?.[0]||'';$('cropSize').value=100/p.zoom}
+function setCrop(o,say=''){const p=cropping;if(!p)return;Object.assign(p,o);bake(p);p.show();drawCrop();$('cropMsg').textContent=say}
+{const c=$('cropCv'),to=e=>{const b=c.getBoundingClientRect(),p=cropping;setCrop({cx:(e.clientX-b.left)/b.width*p.src.width,cy:(e.clientY-b.top)/b.height*p.src.height})};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);to(e)};c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))to(e)};
+  c.addEventListener('wheel',e=>{e.preventDefault();setCrop({zoom:Math.max(1,Math.min(ZMAX,cropping.zoom*Math.exp(-e.deltaY*.002)))})},{passive:false})}
+$('cropSize').oninput=e=>setCrop({zoom:Math.min(ZMAX,100/e.target.value)});
+$('cropFind').onclick=()=>{const p=cropping,ok=toCircle(p);setCrop({},ok?'◯ を見つけました':'◯ は見つかりませんでした。位置はそのままです')};
+$('cropMid').onclick=()=>setCrop(midOf(cropping));
+$('cropAll').onclick=()=>{const p=cropping,x=p.cx/p.src.width,y=p.cy/p.src.height;for(const q of pics.values()){q.zoom=p.zoom;q.cx=x*q.src.width;q.cy=y*q.src.height;bake(q);q.show()}drawCrop();$('cropMsg').textContent=`${pics.size} 枚を同じ位置にしました`};
+$('cropEnd').onclick=()=>openCrop(null);
 $('add').onclick=()=>$('file').click();$('addSample').onclick=addSamples;$('addSample').hidden=!SAMPLE;$('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('clearPics').onclick=()=>{const a=lines().filter(n=>!pics.has(n));pics.clear();$('names').value=(a.length>1?a:NAMES).join('\n');showPics();refresh()};
 both('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});both('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
@@ -1131,7 +1169,7 @@ async function loadData(file){
       if(f&&Array.isArray(f.on)){$('fxSeq').checked=!!f.seq;$('fxSeq').onchange();for(const{e}of fxBox){e.checked=f.on.includes(e.id.slice(3));e.onchange()}}
       pics.clear();for(const[k,p]of list){p.col=picColor(p.hs);pics.set(k,p)}$('names').value=text};
     try{
-      put1(o.settings,o.colors,o.fx,ps.map(([k,c,q])=>{const p=picFrom(c);if([q.zoom,q.cx,q.cy].every(Number.isFinite)){p.zoom=clamp(q.zoom,1,6);p.cx=q.cx;p.cy=q.cy;bake(p)}
+      put1(o.settings,o.colors,o.fx,ps.map(([k,c,q])=>{const p=picFrom(c,false);if([q.zoom,q.cx,q.cy].every(Number.isFinite)){p.zoom=clamp(q.zoom,1,ZMAX);p.cx=q.cx;p.cy=q.cy;bake(p)}
         // 圧縮し直した画像から色を取り直すと、わずかなずれで玉の縁の明るさが変わることがあるので、元の色を使う
         if(Array.isArray(q.hs)&&q.hs.length===2&&q.hs.every(Number.isFinite))p.hs=q.hs;return[k,p]}),names.join('\n'));
       if(view)setView(null);reset(null,o.sizes);resume(o);
