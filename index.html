@@ -41,7 +41,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <section class="lk"><div class="bar" id="modeBar" hidden><button id="mPlay" class="sub">対戦</button><button id="mView" class="sub">プレビュー</button></div>
 <div class="bar" id="bar"><button id="duelGo" hidden>次へ</button><button id="start">ドラムを回す</button><button id="skip" class="sub">残りを一気に決める</button><button id="auto" class="sub">勝敗をおまかせ</button><button id="undo" class="sub">勝敗を戻す</button><button id="fixPair" class="sub" hidden>組み合わせを直す</button><button id="redo" class="sub" hidden>抽選をやり直す（手動枠指定は残す）</button><button id="reset" class="sub">最初から</button></div>
 <div class="bar" id="viewBar" hidden></div><div class="bar" id="ctl" hidden></div></section>
-<section class="lk"><h2>進め方</h2><div class="bar"><label class="dr">見せ方 <select id="mode" autocomplete="off"><option value="all">1 人ずつ追う</option><option value="rain">さみだれ</option></select></label><label class="dr">順番 <select id="order" autocomplete="off"><option value="any">決めない（抽選）</option><option value="slot">枠順（逆引き抽選）</option></select></label><label class="dr" id="contL"><input type="checkbox" id="cont" autocomplete="off"> 続けて回す</label></div>
+<section class="lk"><h2>進め方</h2><div class="bar"><label class="dr">見せ方 <select id="mode" autocomplete="off"><option value="all">1 人ずつ追う</option><option value="rain">さみだれ</option></select></label><label class="dr">順番 <select id="order" autocomplete="off"><option value="any">決めない（抽選）</option><option value="slot">枠順（逆引き抽選）</option><option value="gap">カードの片方ずつ（逆引き歯抜け抽選）</option></select></label><label class="dr" id="contL"><input type="checkbox" id="cont" autocomplete="off"> 続けて回す</label></div>
 <div class="bar dr"><label>ドラム <select id="drumType" autocomplete="off"><option value="slide">横に流れる</option><option value="roll">縦に回る</option></select></label><label id="lineL">並べる人数 <select id="lineN" autocomplete="off"><option value="3">3 人</option><option value="5" selected>5 人</option><option value="7">7 人</option></select></label></div>
 <div class="bar dr"><label>コマの縦横比 <select id="ratio" autocomplete="off"><option value="auto">自動</option><option value="1">1 : 1</option><option value="1.3333">4 : 3</option><option value="1.5">3 : 2</option><option value="1.7778">16 : 9</option><option value="2">2 : 1</option><option value="3">3 : 1</option><option value="free">自由</option></select></label><span id="ratioFree" hidden><label>横 <input type="number" id="ratioW" min="1" max="99" step="any" value="16" style="width:58px"></label> <label>縦 <input type="number" id="ratioH" min="1" max="99" step="any" value="9" style="width:58px"></label></span></div>
 <div class="bar dr"><button id="shuf" class="sub">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> 回すたびにシャッフル</label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> 自動シャッフル</label></div>
@@ -204,7 +204,7 @@ const rolling=()=>balls.some(b=>b.st==='pop'||b.st==='roll'||b.st==='fly');
 const remain=()=>drum.list.length-(drum.pick?1:0);
 // さみだれ: 最初から最後まで、玉を追わずに次々と落とす
 const isRush=()=>mute||$('mode').value==='rain';
-const tally=()=>{const h=balls.filter(b=>b.hand).length,n=redone();return h||n?`。手動枠指定 ${h} 人・引き直し ${n} 回`:''};
+const tally=()=>{const{h,n}=counts();return h||n?`。手動枠指定 ${h} 人・引き直し ${n} 回`:''};
 const full=()=>phase==='draw'&&log.length===slots.length&&!rolling();
 function decide(){drum.list=[];drum.pick=null;track=null;phase='play';rest=.6;$('msg').textContent='組み合わせ決定！ 上の 2 人から、勝った方をクリック（← → キーでも可）'+tally()}
 function start(){closePick();pend=null;if(full()){decide();return}duel=null;if(phase==='idle')phase='draw';wait=false;gap=0;if(drum.st==='mix'){drum.st='idle';drum.mixed=true}}
@@ -222,7 +222,9 @@ function flow(dt){
   if($('mixAuto').checked&&$('cont').checked&&drawn&&!drum.mixed&&!rush&&!rep&&drum.list.length>1){Object.assign(drum,{mixed:true,st:'once',t:0,nx:.35});return}
   drum.mixed=drum.auto=false;drum.hold=0;
   // 枠順: 一番左の空き枠を逆引き抽選する。枠をクリックして始めた逆引き抽選（drum.fix が先に入っている）が優先
-  drum.seq=!rep&&!drum.fix&&$('order').value==='slot';if(drum.seq)drum.fix=slots.find(q=>!owner[key(...q)]&&!log.some(d=>same(d.to,q)));
+  // カードの片方ずつ（逆引き歯抜け抽選）: 相手がまだ決まっていない枠を左から先に埋め、一巡してから残りの片方を埋める
+  drum.seq=!rep&&!drum.fix&&$('order').value!=='any'&&$('order').value;
+  if(drum.seq){const done=q=>!!owner[key(...q)]||log.some(d=>same(d.to,q)),rest=slots.filter(q=>!done(q));drum.fix=drum.seq==='gap'&&rest.find(([l,i])=>!done([l,i^1]))||rest[0]}
   const n=drum.list.length,k=rep?drum.list.indexOf(balls[rep.draws[drawn].b]):drawIndex(),from=((drum.pos%n)+n)%n,fast=Math.max(4,Math.min(8,Math.round(across()))),far=slide()?rush?n>fast+1?fast:3:n>9&&n<20?8:14:rush?7:22;let to=k;while(to<from+far)to+=n;
   // 横に流すときは、人数が多くても流れる量を増やさない（速すぎてちらつくため）。当たる人のコマを、画面の外の止まる位置へ入れ替えておく
   drum.swap=null;if(slide()&&n>(rush?fast+1:19)){to=Math.round(from)+far+(rush?0:Math.floor(rnd()*Math.min(5,n-18)));const d=((k-from)%n+n)%n;drum.swap={k,at:!rush&&!inSight()&&(d<4.5||d>n-4.5)?from+8:-1}}
@@ -264,7 +266,7 @@ function unseat(b){const k=key(b.tl,b.ti);if(!b.hand)again[k]=(again[k]||0)+1;de
 const afterEdit=t=>{phase=log.length?'draw':'idle';wait=phase==='draw';$('msg').textContent=t};
 function takeOut(to){const b=owner[key(...to)];if(!b||!editable())return;clearPick();unseat(b);snd('slide');afterEdit(b.name+' をドラムに戻しました');goOn()}
 // 逆引き抽選: 選んだ枠に入る人を抽選する。入っている人は、先にドラムへ戻す
-function redraw(to){if(!editable())return;clearPick();const b=owner[key(...to)];if(b)unseat(b);if(!drum.list.some(q=>fits(q,to)))return;start();drum.fix=to}
+function redraw(to){if(!editable())return;clearPick();const b=owner[key(...to)];if(b)unseat(b);if(!drum.list.some(q=>fits(q,to)))return;start();drum.fix=to;drum.seq=false}
 // 手動枠指定: 選んだ枠に入れる人を、候補から手動で選ぶ。まだ決まっていない人は玉で落とし、決まっている人は場所を入れ替える
 function putHand(b,to){
   if(!editable()||!fits(b,to))return;const cur=owner[key(...to)];if(cur===b)return;clearPick();
@@ -276,7 +278,8 @@ function putHand(b,to){
 function redoDraw(){if(!editable())return;closePick();clearPick();for(const b of balls.filter(b=>b.st==='seat'&&!b.hand))unseat(b);snd('slide');afterEdit(log.length?`手動枠指定の ${log.length} 人を残して、ほかの人をドラムに戻しました`:'全員をドラムに戻しました')}
 // 組み合わせが決まった後でも、最初の勝敗を付けるまでは直せる
 function reopen(){if(phase!=='play'||hist.length||view||busy||duel)return;Object.assign(drum,{list:[],pick:null,st:'idle',pos:0,auto:false});phase='draw';wait=true;M=0;rest=0;sel=track=banner=null;rush=false;$('msg').textContent='下の表の枠をクリックすると、入れ替えや逆引き抽選ができます'}
-const how=(b,to)=>(b?`： ${b.name}${b.hand?'（手動枠指定）':log.find(d=>balls[d.b]===b)?.fix?'（逆引き抽選）':'（抽選）'}`:'（空き）')+(again[key(...to)]?`　引き直し ${again[key(...to)]} 回`:'');
+const byFix=f=>f==='gap'?'逆引き歯抜け抽選':'逆引き抽選';
+const how=(b,to)=>(b?`： ${b.name}${b.hand?'（手動枠指定）':(f=>f?`（${byFix(f)}）`:'（抽選）')(log.find(d=>balls[d.b]===b)?.fix)}`:'（空き）')+(again[key(...to)]?`　引き直し ${again[key(...to)]} 回`:'');
 const slotName=to=>{let k=slots.findIndex(q=>same(q,to));if(!blocks)return`${k+1} 番目の枠`;let j=0;while(k>=blocks[j].size)k-=blocks[j++].size;return`${blocks[j].name} ブロック ${k+1} 番目の枠`};
 // 下の表の、マウスに一番近い列の枠
 function slotAt(q){if(M>0||busy||view||duel||phase!=='idle'&&phase!=='draw'||q.y<SH+4||q.y>H||q.x<0||q.x>W)return null;let m=null,d=CW*.75;for(const t of slots){const e=Math.abs(node(...t).x-q.x);if(e<d){d=e;m=t}}return m}
@@ -298,7 +301,17 @@ function fillPick(){
       t.textContent=b.name+(b.hand?' ＊':'');e.title=b.st==='seat'?slotName([b.tl,b.ti]):'';e.append(c,t);e.onclick=()=>{const p=picking;closePick();putHand(b,p)};box.append(e)}}
   if(!box.childElementCount)box.textContent='当てはまる人がいません'}
 // 手動枠指定の人に付ける印。札や玉の右上に出す。抽選で決まった人と見分けられるように、消す設定は設けない
-function star(b,x,y,w,h){if(!b.hand)return;const f=Math.max(13,Math.min(44,h*.36));cx.save();cx.font='bold '+f+FONT;cx.lineJoin='round';cx.lineWidth=f*.32;cx.strokeStyle=C.bg;cx.strokeText('＊',x+w/2-f*.12,y-h/2+f*.12);text('＊',x+w/2-f*.12,y-h/2+f*.12,f,C.gold);cx.restore()}
+function star(b,x,y,w,h){
+  const n=redoOf(b);if(!b.hand&&!n)return;cx.save();cx.lineJoin='round';cx.strokeStyle=C.bg;const put=(t,x,y,f,c)=>{cx.font='bold '+f+FONT;cx.lineWidth=f*.32;cx.strokeText(t,x,y);text(t,x,y,f,c)};
+  if(b.hand){const f=Math.max(13,Math.min(44,h*.36));put('＊',x+w/2-f*.12,y-h/2+f*.12,f,C.gold)}
+  if(n){const f=Math.max(12,Math.min(26,h*.2)),long=w>f*8,card=w>f*2.6;cx.textAlign=card?'left':'center';put(long?`引き直し ${n} 回`:'↻'+n,x-w/2+(long?f*.4:card?2:0),y-h/2+(long?f*.35:0),f,C.fg)}
+  cx.restore()}
+// 引き直しの回数。枠ごとに数え、今その枠に入っている人に付けて出す
+const redoOf=b=>b.re??(again[key(b.tl,b.ti)]||0);
+// 手動枠指定の人数と引き直しの回数。見ている人にもわかるように、画面・動画・スクショのどれにも必ず出す
+const counts=()=>sc?sc.counts:{h:(rep?rep.draws:log).filter(d=>d.hand).length,n:redone()};
+function drawCounts(){const{h,n}=counts();if(!h&&!n)return;const ts=[h&&`＊ 手動枠指定 ${h} 人`,n&&`↻ 引き直し ${n} 回`].filter(Boolean),low=!view&&M<.5,f=sc&&!low?16:18;
+  cx.save();cx.globalAlpha=1;cx.textAlign='left';cx.textBaseline='middle';cx.lineJoin='round';cx.font='bold '+f+FONT;cx.lineWidth=6;cx.strokeStyle=C.bg;const y=low?SH+20:sc?52:24;(low?[ts.join('　')]:ts).forEach((t,i)=>{cx.strokeText(t,18,y+i*22);text(t,18,y+i*22,f,C.gold)});cx.restore()}
 // 行き先を 1 つ取る。「名簿の順に分ける」なら、その人のブロックの中から取る
 function takeDest(b){if(!blocks||$('blkWho').value!=='list')return dest.pop();let q=balls.indexOf(b),j=0;while(q>=blocks[j].size)q-=blocks[j++].size;return dest.splice(dest.findIndex(([l,i])=>blockAt(l,i)===blocks[j]),1)[0]}
 function stepDrum(dt){
@@ -310,13 +323,13 @@ function stepDrum(dt){
   drum.t+=dt/drum.dur;const t=Math.min(1,drum.t),o=Math.round(drum.pos);drum.pos=drum.from+(drum.to-drum.from)*(1-(1-t)**drum.ease);if(drum.swap&&(drum.pos>=drum.swap.at||t===1)){const a=drum.list,i=drum.swap.k,j=drum.to%a.length;[a[i],a[j]]=[a[j],a[i]];if(inSight()&&i!==j){a[i].in={t:clock,d:1,len:.3};a[j].in={t:clock,d:-1,len:.3}}drum.swap=null}if(Math.round(drum.pos)!==o)snd('tick');
   if(t<1)return;
   const b=drum.list[drum.to%drum.list.length],fix=drum.fix,to=rep?rep.draws[drawn].to:fix||takeDest(b);if(fix){drum.fix=null;dest=dest.filter(q=>key(...q)!==key(...fix))}
-  drum.st='idle';drum.pos=drum.to;drum.pick=b;gap=.1;wait=!rep&&(!$('cont').checked&&!isRush()||!!fix&&!drum.seq&&!hold||!!pend);if(fix&&!drum.seq)hold=false;launch(b,to,false,!!fix)}
+  drum.st='idle';drum.pos=drum.to;drum.pick=b;gap=.1;wait=!rep&&(!$('cont').checked&&!isRush()||!!fix&&!drum.seq&&!hold||!!pend);if(fix&&!drum.seq)hold=false;launch(b,to,false,rep?rep.draws[drawn].fix:!!fix&&(drum.seq==='gap'?'gap':true))}
 // 決まった人を玉にして、枠へ転がす。hand は手動で選んだ人
 function launch(b,[tl,ti],hand,fix=false){   // fix は逆引き抽選（空き枠を先に選び、そこに入る人を抽選する）で決まった人
   log.push({b:balls.indexOf(b),to:[tl,ti],hand,fix});drawn=log.length;b.hand=hand;
   const pts=[{x:DR.x,y:DR.y}],fly=hand||fix;   // 行き先が先に決まっている玉は、線をたどらずに枠へ飛び込む
   if(fly)pts.push(node(tl,ti));else pts.push(node(0,0));if(!fly)for(let l=1;l<=tl;l++){const p=node(l,ti>>(tl-l));pts.push({x:p.x,y:YS[l-1]},p)}   // 表の線のとおり、横 → 下 をくり返す
-  Object.assign(b,{tl,ti,fly,st:'pop',t:0,quick:rush,path:mkPath(pts)});if(!rush)track=b;snd('pop');$('msg').textContent=`${drawn} / ${balls.length} 人目${hand?'（手動枠指定）':fix?'（逆引き抽選）':''}： ${b.name}`;
+  Object.assign(b,{tl,ti,fly,st:'pop',t:0,quick:rush,path:mkPath(pts)});if(!rush)track=b;snd('pop');$('msg').textContent=`${drawn} / ${balls.length} 人目${hand?'（手動枠指定）':fix?`（${byFix(fix)}）`:''}： ${b.name}`;
 }
 function skip(){closePick();pend=null;hold=false;if(phase==='idle'||full())start();duel=null;mute=true;let g=0;while(phase!=='play'&&g++<200000){wait=false;step(1/60)}mute=false;track=banner=null;rest=1.3}
 // 対戦決定のクローズアップ。1 人ずつ追うときだけ、相手がそろった所で出す（t<0 の間は、はまった所を見せる）
@@ -601,7 +614,7 @@ function drawTable(){
   cx.lineWidth=1.5+E(M);cx.strokeStyle=C.line;cx.beginPath();for(const[l,i]of nodes)if(l)line(l,i);cx.stroke();
   cx.lineWidth=3+1.5*E(M);for(const b of [...balls].sort((p,q)=>p.lost?-1:1))if((b.st==='seat'||b.st==='climb')&&owner[key(b.tl,b.ti)]===b&&b.l<b.tl){cx.globalAlpha=b.lost?.45:1;cx.strokeStyle=b.col;cx.beginPath();for(let l=b.tl,i=b.ti;l>b.l;l--,i>>=1)line(l,i);cx.stroke()}cx.globalAlpha=1;   // 勝ち上がった道
   if(M>0)for(const[l,i]of nodes){if(!l||l===L||occ[key(l,i)]||low(l,i)||solo(l,i))continue;const p=node(l,i),r=tr(l);cx.globalAlpha=E(M);cx.beginPath();cx.arc(p.x,ty(l),r*(TR[l]>20?.5:.8),0,7);cx.fillStyle=C.bg;cx.fill();cx.lineWidth=1.5;cx.strokeStyle=C.line;cx.stroke();cx.globalAlpha=1}
-  const q=small();for(const[l,i]of empty){const p=node(l,i);cx.beginPath();cx.arc(p.x,yAt(l,i),q*(few?1+.35*Math.sin(clock*7):.75),0,7);cx.fillStyle=few?C.gold:C.hole;cx.fill();cx.lineWidth=1;cx.strokeStyle=C.line;cx.stroke()}
+  const q=small();for(const[l,i]of empty){const p=node(l,i);cx.beginPath();cx.arc(p.x,yAt(l,i),q*(few?1+.35*Math.sin(clock*7):.75),0,7);cx.fillStyle=few?C.gold:C.hole;cx.fill();cx.lineWidth=1;cx.strokeStyle=C.line;cx.stroke();const n=!rep&&again[key(l,i)];if(n)text('↻'+n,p.x-q,yAt(l,i)-q-3,12,C.fg)}
   for(const k in owner){const[l,i]=k.split('-').map(Number),b=owner[k],p=node(l,i);if(low(l,i)){const fh=fit(b,boxW(L),boxH(L));label(b,{x:p.x,y:ty(L)+Math.max(tr(L),fh.w<50&&!b.pic?0:fh.h/2*E(M)+4)-R*1.4+4})}}
   for(const b of balls){if(b.st==='drum'||b.st==='pop')continue;const on=b===track||m&&m.includes(b),p=spot(b),r=on&&p.r<20?Math.max(p.r,Math.min(p.r*1.5,b.st==='seat'?GAP[row(b.l,b.i)]*.5-5:99)):p.r;   // 強調しても隣と重ならない大きさまで
 
@@ -639,7 +652,7 @@ async function setBg(file){
   catch{URL.revokeObjectURL(u);$('bgMsg').textContent='この画像は読み込めませんでした'}
   showBg()}
 function dropBg(){if(bgUrl)URL.revokeObjectURL(bgUrl);bgPic=null;bgUrl='';showBg()}
-function paint(s,ox,oy){paintAll(s,ox,oy);if(sc){cx.setTransform(s,0,0,s,ox,oy);cx.globalAlpha=1;cx.textAlign='left';cx.font='bold 28'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(sc.label,18,30);text(sc.label,18,30,28,C.gold);cx.textAlign='center'}}
+function paint(s,ox,oy){paintAll(s,ox,oy);cx.setTransform(s,0,0,s,ox,oy);drawCounts();if(sc){cx.setTransform(s,0,0,s,ox,oy);cx.globalAlpha=1;cx.textAlign='left';cx.font='bold 28'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(sc.label,18,25);text(sc.label,18,25,28,C.gold);cx.textAlign='center'}}
 function paintAll(s,ox,oy){
   if(cx===main){hits=[];base=s}zk=1;
   backdrop();
@@ -651,7 +664,7 @@ function paintAll(s,ox,oy){
   cx.save();cx.translate(W/2,SH/2);cx.scale(cam.z,cam.z);cx.translate(-cam.x,-cam.y);scene(cam.z);cx.restore();
   if(cam.fade)backdrop(cam.fade);
   if(banner){const a=Math.min(1,banner.t*4);cx.globalAlpha=a;const y=banner.sub?440:470;cx.fillStyle=fa(C.hole,.88);cx.fillRect(0,y-48,W,banner.sub?112:92);if(banner.sub)text(banner.sub,600,y-22,20,C.gold);text(banner.text,600,y+(banner.sub?22:0),42,C.fg,1100);cx.globalAlpha=1}
-  if(drum.fix&&drum.st==='spin'){const t=(sc?sc.label+' ':'')+'逆引き抽選　'+slotName(drum.fix);cx.font='bold 26'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,600,36,900);text(t,600,36,26,C.gold,900)}
+  if(drum.fix&&drum.st==='spin'){const t=(sc?sc.label+' ':'')+byFix(rep?rep.draws[drawn]?.fix:drum.seq)+'　'+slotName(drum.fix);cx.font='bold 26'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,600,36,900);text(t,600,36,26,C.gold,900)}
   if(full()&&wait){text('下の表の枠をクリックして直せます',600,215,34,C.fg);text('よければ「組み合わせを決定」を押してください',600,262,22,C.mut)}
   if(phase==='draw'){const t=drawn+' / '+balls.length;cx.font='bold 24'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,1130,32);text(t,1130,32,24,C.mut)}
   if(drum.auto||drum.st==='mix'||drum.st==='once'){const t='シャッフル中'+'・'.repeat(1+Math.floor(clock*1.6)%3);cx.textAlign='left';cx.font='bold 26'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(t,516,36);text(t,516,36,26,C.gold);cx.textAlign='center'}
@@ -801,12 +814,13 @@ const blockWinner=B=>hist.flat().find(c=>c.l===TT+1&&c.i>>1===B.i)?.b;
 function toFinal(){
   const live=balls,to=spread(blocks.length),q=blocks.map((B,j)=>({b:live.indexOf(blockWinner(B)),to:to[j]})).filter(d=>d.b>=0),ids=q.map(d=>d.b);
   const wins=hist.map(g=>g.filter(c=>c.l<=TT).map(c=>({b:ids.indexOf(live.indexOf(c.b))}))).filter(g=>g.length),n=blocks.length;
-  sc={off:0,T:TT,L,top:true,label:'決勝トーナメント'};reset(ids.map(k=>live[k]),[n]);return{draws:q.map((d,i)=>({b:i,to:d.to,hand:live[d.b].hand})),wins}}
+  const re=ids.map(k=>redoOf(live[k]));sc={off:0,T:TT,L,top:true,label:'決勝トーナメント',counts:counts()};reset(ids.map(k=>live[k]),[n]);balls.forEach((b,i)=>b.re=re[i]);return{draws:q.map((d,i)=>({b:i,to:d.to,hand:live[d.b].hand})),wins}}
 function toBlock(j){
   if(j==='top')return toFinal();
   const B=blocks[j],T=TT,inB=(l,i)=>l>=T&&i>>(l-T)===B.i,live=balls,ds=log.filter(d=>inB(...d.to)),ids=ds.map(d=>d.b).sort((a,b)=>a-b);
   const draws=ds.map(d=>({b:ids.indexOf(d.b),hand:d.hand,fix:d.fix,to:[d.to[0]-T,d.to[1]-(B.i<<(d.to[0]-T))]})),wins=hist.map(g=>g.filter(c=>c.l>T&&inB(c.l,c.i)).map(c=>({b:ids.indexOf(live.indexOf(c.b))}))).filter(g=>g.length);
-  sc={off:T,T,L,label:B.name+' ブロック'};reset(ids.map(k=>live[k]),[B.size]);return{draws,wins}}
+  const ag={};for(const k in again){const[l,i]=k.split('-').map(Number);if(inB(l,i))ag[key(l-T,i-(B.i<<(l-T)))]=again[k]}
+  sc={off:T,T,L,label:B.name+' ブロック',counts:{h:draws.filter(d=>d.hand).length,n:Object.values(ag).reduce((p,q)=>p+q,0)}};reset(ids.map(k=>live[k]),[B.size]);again=ag;return{draws,wins}}
 // 演出なしで、抽選と勝敗の結果をそのまま置く
 function settle({draws,wins}){
   const put1=(b,l,i)=>{const p=node(l,i);Object.assign(b,{st:'seat',l,i,x:p.x,y:p.y,open:1});occ[key(l,i)]=b};
@@ -821,7 +835,7 @@ function repStart(kind,block){
   if(kind==='view'||kind==='tour'){M=1;for(const b of balls)b.open=1}
   if(kind==='tour'){const l=view?.l||L;rep=plan;view={l,per,page:0,tour:tourOf(l,unitNow)};return}
   if(kind==='view'){for(let l=L;l>=1;l--)for(let p=0;p<pagesOf(l,per);p++)plan.pages.push({l,per,page:p});rep=plan;view={...plan.pages[0],fade:1};return}
-  if(block==null)reset(live,blocks?blocks.map(b=>b.size):[live.length]);rep=plan;if(kind==='win'){if(sc?.top)settle({draws:plan.draws,wins:[]});else skip();M=1;rest=2;for(const b of balls)b.open=1}else start();
+  if(block==null){reset(live,blocks?blocks.map(b=>b.size):[live.length]);again=saved.again}rep=plan;if(kind==='win'){if(sc?.top)settle({draws:plan.draws,wins:[]});else skip();M=1;rest=2;for(const b of balls)b.open=1}else start();
 }
 function repEnd(){rep=null;put(saved);saved=null}
 function repStep(dt){   // 終わったら true
@@ -1078,7 +1092,7 @@ const picOut=c=>c.toDataURL('image/webp',.9);   // 透明な部分も残る形�
 const fxNow=()=>({seq:$('fxSeq').checked,on:FX.map(([k])=>k).filter(k=>fx[k])});
 // 抽選中の玉は「はまった」、勝ち上がり中の人は「勝った」として記録する
 const dataNow=()=>({app:'tournament',version:1,savedAt:new Date().toISOString(),names:balls.map(b=>b.name),sizes:blocks?blocks.map(b=>b.size):[balls.length],
-  draws:log.map(d=>[d.b,...d.to,d.hand?1:d.fix?2:0]),again:Object.entries(again).map(([k,n])=>[...k.split('-').map(Number),n]),wins:hist.map(g=>g.map(c=>balls.indexOf(c.b))),settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()});
+  draws:log.map(d=>[d.b,...d.to,d.hand?1:d.fix==='gap'?3:d.fix?2:0]),again:Object.entries(again).map(([k,n])=>[...k.split('-').map(Number),n]),wins:hist.map(g=>g.map(c=>balls.indexOf(c.b))),settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()});
 async function saveData(){
   const say=t=>$('dataMsg').textContent=t,o=dataNow(),ps=[...pics],bg=bgPic,name=`tournament_${stamp()}.json`;say('セーブしています…');
   try{o.pics=[];for(const[n,p]of ps){o.pics.push({name:n,src:picOut(p.src),zoom:p.zoom,cx:p.cx,cy:p.cy,hs:p.hs});await new Promise(k=>setTimeout(k))}if(bg)o.bg=picOut(bg);
@@ -1092,7 +1106,7 @@ const broken=t=>{throw new Error(t)};
 function resume(o){
   const n=balls.length,seen=new Set(),used=new Set(),bad=()=>broken('組み合わせの記録が壊れています');
   for(const[k,l,i,h]of o.draws){const b=balls[k],p=key(l,i);if(!b||seen.has(k)||used.has(p)||!isLeaf(l,i))bad();seen.add(k);used.add(p);
-    const q=node(l,i);Object.assign(b,{tl:l,ti:i,l,i,st:'seat',x:q.x,y:q.y});occ[p]=owner[p]=b;b.hand=h===1;log.push({b:k,to:[l,i],hand:h===1,fix:h===2})}
+    const q=node(l,i);Object.assign(b,{tl:l,ti:i,l,i,st:'seat',x:q.x,y:q.y});occ[p]=owner[p]=b;b.hand=h===1;log.push({b:k,to:[l,i],hand:h===1,fix:h===3?'gap':h===2})}
   if(Array.isArray(o.again))for(const q of o.again)if(Array.isArray(q)&&isLeaf(q[0],q[1])&&Number.isInteger(q[2])&&q[2]>0)again[key(q[0],q[1])]=q[2];
   drawn=log.length;dest=dest.filter(([l,i])=>!used.has(key(l,i)));drum.list=drum.list.filter(b=>b.st==='drum');
   phase=!drawn?'idle':drawn<n?'draw':'play';wait=phase==='draw';if(o.wins.length&&phase!=='play')bad();
