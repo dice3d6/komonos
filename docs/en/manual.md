@@ -488,8 +488,8 @@ Stating the tool, its license, and that you have not modified it helps people se
 
 Example for an announcement or stream description:
 
-> Matchups are drawn with the “Tournament & Group Draw Tool” (by dice3d6, MIT License / Apache License 2.0), used without modification.
-> Source code: https://github.com/dice3d6/tournament
+> Matchups are drawn with the Tournament & Group Draw Tool in “Komonos” (by dice3d6, MIT License / Apache License 2.0), used without modification.
+> Source code: https://github.com/dice3d6/komonos
 
 - **If you modified it** — Write “with some modifications” and say what you changed. Changing the settings on screen does not count
 - **If you placed players by hand or redrew** — A person influenced the result, so say how many and why. Example: “the 2 seeded players were placed by hand”

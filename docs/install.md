@@ -48,11 +48,11 @@ sudo apt install git
 ## 2. ファイル一式を受け取る
 
 ```sh
-git clone https://github.com/dice3d6/tournament.git
-cd tournament
+git clone https://github.com/dice3d6/komonos.git
+cd komonos
 ```
 
-- 今いる場所に `tournament` フォルダができ、その中へ移る
+- 今いる場所に `komonos` フォルダができ、その中へ移る
 - GitHub のアカウントは要らない
 
 ## 3. サンプルページを開く
@@ -63,7 +63,7 @@ cd tournament
 | Windows | `start sample.html` |
 | Linux | `xdg-open sample.html` |
 
-- `tournament` フォルダの `sample.html` をダブルクリックしても開ける
+- `komonos` フォルダの `sample.html` をダブルクリックしても開ける
 - 動画も作るなら、Chrome か Edge で開く
 
 見本の名前が入っているので、そのまま試せます。
@@ -79,7 +79,7 @@ cd tournament
 
 ## 新しい版にする
 
-`tournament` フォルダの中で実行します。
+`komonos` フォルダの中で実行します。
 
 ```sh
 git pull

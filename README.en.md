@@ -1,8 +1,10 @@
-# Tournament & Group Draw Tool
+# Komonos
 
 [日本語](README.md)
 
-A draw tool that runs in your browser.
+A collection of komono (small tools) for draws and events that run in the browser.
+
+It currently contains the Tournament & Group Draw Tool.
 
 - **Tournament** — Draws the matchups and records the results on the bracket
 - **Group draw** — Splits players into groups
