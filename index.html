@@ -42,7 +42,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <div class="bar dr"><button id="shuf" class="sub">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> 回すたびにシャッフル</label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> 自動シャッフル</label></div>
 <div class="bar dr"><label>対戦決定のクローズアップ <select id="duelLen" autocomplete="off"><option value="0">出さない</option><option value="2.5">短め</option><option value="4" selected>ふつう</option><option value="6">長め</option><option value="stop">停止（押すまで）</option></select></label></div>
 <div class="bar"><label>速さ <select id="speed"><option value=".6">ゆっくり</option><option value="1" selected>ふつう</option><option value="1.8">はやい</option><option value="3">とてもはやい</option></select></label><label><input type="checkbox" id="snd" checked> 音</label></div></section>
-<section class="lk"><h2>参加者</h2><div class="bar"><label>人数 <input type="number" id="num" min="2" max="64" value="64"></label><button id="add" class="sub">画像を追加</button><input type="file" id="file" accept="image/*" multiple hidden></div>
+<section class="lk"><h2>参加者</h2><div class="bar"><label>人数 <input type="number" id="num" min="2" max="64" value="64"></label><button id="add" class="sub">画像を追加</button><button id="addSample" class="sub">見本の画像を付ける</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <div id="picBox" hidden><p>玉になったときの切り抜き: ドラッグで位置、ホイールで大きさ、下の欄で名前を変えられます。 <button id="clearPics" class="sub" style="padding:4px 10px">画像をすべて外す</button></p><div id="pics"></div></div>
 <details><summary>名前（1 行に 1 人・最大 64 人）</summary><textarea id="names"></textarea><button id="namesReset" class="sub">名前を見本に戻す</button></details></section>
 <section class="lk"><h2>対戦カードの演出</h2><div class="bar" id="fxBar"><label id="fxSeqL" style="flex:1 0 100%"><input type="checkbox" id="fxSeq"> ブロックでは順番に</label></div></section>
@@ -718,13 +718,28 @@ function bake(p){   // 正方形に切り抜いて丸くし、画像の色から
   for(const q of balls)if(q.pic===p)q.col=p.col;
 }
 const refresh=()=>{saveSet();if(phase==='idle')reset();else $('msg').textContent='参加者の変更は「最初から」を押すと反映されます'};
+function picFrom(src){const p={src,zoom:1,cx:src.width/2,cy:src.height*(src.height>src.width?.4:.5)};const at=n=>{const k=Math.min(1,n/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,src.width*k);c.height=Math.max(1,src.height*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c};p.full=at(640);p.mid=at(200);p.low=at(90);bake(p);return p}
+// 見本のラベル: パブリックドメインの絵の上に番号を載せ、画像のない参加者に付ける
+function sampleLabel(im,no){
+  const c=document.createElement('canvas'),w=c.width=640,h=c.height=342,g=c.getContext('2d');g.drawImage(im,0,0,w,h);
+  const d=g.createRadialGradient(w/2,h/2,40,w/2,h/2,230);d.addColorStop(0,'rgba(0,0,0,.45)');d.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=d;g.fillRect(0,0,w,h);
+  g.font='bold 210'+FONT;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=26;g.strokeStyle='rgba(0,0,0,.8)';g.fillStyle='#fff';g.strokeText(no,w/2,h/2+10);g.fillText(no,w/2,h/2+10);return c}
+async function addSamples(){
+  const a=lines(),todo=a.map((name,i)=>({name,i})).filter(q=>!pics.has(q.name));if(!todo.length){$('msg').textContent='画像のない参加者がいません';return}
+  try{
+    if(!window.SAMPLE_BACKGROUNDS)await new Promise((ok,ng)=>{const e=document.createElement('script');e.src='samples.js';e.onload=ok;e.onerror=()=>{e.remove();ng()};document.head.append(e)});
+    const B=window.SAMPLE_BACKGROUNDS,used=[...new Set(todo.map(q=>q.i%B.length))],im={};
+    await Promise.all(used.map(async k=>{const e=new Image();e.src=B[k].src;await e.decode();im[k]=e}));
+    for(const{name,i}of todo)pics.set(name,picFrom(sampleLabel(im[i%B.length],i+1)));
+  }catch{$('msg').textContent='見本の画像を読み込めませんでした。samples.js が index.html と同じ場所にあるか確かめてください';return}
+  showPics();refresh()}
 async function addFiles(files){
   let a=lines(),bad=0,over=0;files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
   if($('names').value.trim()===NAMES.slice(0,a.length).join('\n'))a=[];   // 見本の名前のままなら置き換える
   for(const f of files){const base=f.name.replace(/\.[^.]+$/,'').trim()||'画像';let name=base,i=2;while(a.includes(name)&&pics.has(name))name=base+' '+i++;   // 同じ名前の人がいて画像がまだなら、その人の画像にする
     if(a.length>=64&&!a.includes(name)){over++;continue}
     const url=URL.createObjectURL(f);try{const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=url});const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),src=document.createElement('canvas');src.width=Math.max(1,Math.round(im.naturalWidth*k));src.height=Math.max(1,Math.round(im.naturalHeight*k));src.getContext('2d').drawImage(im,0,0,src.width,src.height);
-      const p={src,zoom:1,cx:src.width/2,cy:src.height*(src.height>src.width?.4:.5)};const at=n=>{const k=Math.min(1,n/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,src.width*k);c.height=Math.max(1,src.height*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c};p.full=at(640);p.mid=at(200);p.low=at(90);bake(p);pics.set(name,p);if(!a.includes(name))a.push(name)}catch{bad++}finally{URL.revokeObjectURL(url)}}
+      const p=picFrom(src);pics.set(name,p);if(!a.includes(name))a.push(name)}catch{bad++}finally{URL.revokeObjectURL(url)}}
   $('names').value=a.join('\n');showPics();refresh();
   if(bad||over)$('msg').textContent=[bad&&bad+' 枚は読み込めませんでした',over&&'64 人を超えた '+over+' 枚は入れていません'].filter(Boolean).join('。');
 }
@@ -739,7 +754,7 @@ function showPics(){
       a[a.indexOf(cur)]=v;$('names').value=a.join('\n');pics.delete(cur);pics.set(v,p);for(const q of balls)if(q.pic===p)q.name=v;cur=v};
     el.append(c,t);box.append(el)}
 }
-$('add').onclick=()=>$('file').click();$('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('add').onclick=()=>$('file').click();$('addSample').onclick=addSamples;$('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('clearPics').onclick=()=>{const a=lines().filter(n=>!pics.has(n));pics.clear();$('names').value=(a.length>1?a:NAMES).join('\n');showPics();refresh()};
 both('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});both('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
 both('drop',e=>{e.preventDefault();document.body.classList.remove('drag');if(!busy)addFiles(e.dataTransfer.files)});

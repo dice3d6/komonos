@@ -20,3 +20,7 @@
 `index.html` には、動画の書き出しに使う次の部品を変更せずに同梱しています。この部品には、部品自身のライセンスが適用されます（全文は `index.html` 内に記載）。
 
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 — MIT License, Copyright (c) 2023 Vanilagy
+
+### 見本の画像
+
+`samples.js` に入っている背景は、クリーブランド美術館が CC0（パブリックドメイン）で公開している作品の画像を切り抜いたものです。上記のライセンスの対象外で、自由に使えます。作品の一覧は[見本の画像の出典](docs/samples.md)にあります。

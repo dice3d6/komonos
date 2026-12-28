@@ -1,4 +1,5 @@
 - [README](/)
 - [使い方](/docs/manual.md)
+- [見本の画像の出典](/docs/samples.md)
 - [MIT License](/LICENSE-MIT)
 - [Apache License 2.0](/LICENSE-APACHE)
