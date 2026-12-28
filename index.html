@@ -55,7 +55,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <section class="lk"><h2>参加者</h2><div class="bar"><label>人数 <input type="number" id="num" min="2" max="512" value="64"></label><button id="add" class="sub">画像を追加</button><button id="addSample" hidden class="sub">見本の画像を付ける</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <div id="picBox" hidden><p><b style="color:var(--fg,inherit);font-size:13px">参加者の画像</b><br>下の丸は、玉になったときの見た目です。「玉の位置」を押すと、画像のどこを玉にするかを決められます。画像に ◯ があれば、初めからそこが玉になります。名前は下の欄で変えられます。 <button id="clearPics" class="sub" style="padding:4px 10px">画像をすべて外す</button></p><div id="pics"></div><div id="crop" hidden><p class="note"><b id="cropName"></b> の玉にする位置。画像の上をクリックかドラッグ</p><canvas id="cropCv"></canvas><label>大きさ <input type="range" id="cropSize" min="8" max="100" step="1" autocomplete="off"></label><div class="bar"><button id="cropFind" class="sub">◯ を探す</button><button id="cropMid" class="sub">中央に戻す</button><button id="cropAll" class="sub">全部の画像に同じ位置</button><button id="cropEnd" class="sub">閉じる</button></div><p id="cropMsg" class="note"></p></div></div>
 <details><summary>名前（1 行に 1 人・最大 512 人）</summary><textarea id="names"></textarea><button id="namesReset" class="sub">名前を見本に戻す</button></details></section>
-<section class="lk gr" id="advSec" hidden><h2>勝ち抜け</h2><div class="bar"><label>各グループの上位 <input type="number" id="advN" min="1" max="64" value="2"> 人</label><button id="advClear" class="sub">選び直す</button></div><div class="bar"><label>次の分け方 <select id="nextWay" autocomplete="off"><option value="join">隣どうしのグループを合わせる</option><option value="draw">全員で抽選し直す</option></select></label><label id="nextJoinL">合わせる数 <input type="number" id="nextJoin" min="2" max="64" value="2"> グループずつ</label></div><p id="advMsg" role="status" style="margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--mut)"></p></section>
+<section class="lk gr" id="advSec" hidden><h2 id="advHead">勝ち抜け</h2><div class="bar"><label id="advTop">各グループの上位 <input type="number" id="advN" min="1" max="64" value="2"> 人</label><button id="advClear" class="sub">選び直す</button></div><div class="bar" id="nextBar"><label>次の分け方 <select id="nextWay" autocomplete="off"><option value="join">隣どうしのグループを合わせる</option><option value="draw">全員で抽選し直す</option></select></label><label id="nextJoinL">合わせる数 <input type="number" id="nextJoin" min="2" max="64" value="2"> グループずつ</label></div><p id="advMsg" role="status" style="margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--mut)"></p></section>
 <section class="lk dr gr" id="grpSec"><h2>グループ</h2><div class="bar"><label>分け方 <select id="grpMode" autocomplete="off"><option value="num">グループの数で分ける</option><option value="per">1 グループの人数で分ける</option></select></label>
 <label id="grpNumL">グループの数 <input type="number" id="grpNum" min="2" max="64" value="4"></label><label id="grpPerL" hidden>1 グループの人数（最大） <input type="number" id="grpPer" min="1" max="256" value="4"></label></div><p id="grpMsg" role="status"></p></section>
 <section class="lk dr tr" id="blkSec"><h2>ブロック</h2><div class="bar"><label>分け方 <select id="blkMode" autocomplete="off"><option value="none">分けない</option><option value="num">ブロックの数で分ける</option><option value="per">1 ブロックの人数で分ける</option><option value="free">ブロックごとに決める</option></select></label>
@@ -211,6 +211,7 @@ function drawGroups(){
       if(b.pic||q.r<=10)dot(b,q.cx,q.cy,q.r);else ball(b,q.cx,q.cy,q.r);star(b,q.cx,q.cy,2*q.r,2*q.r);groupLabel(b,q,1);if(b===track){cx.beginPath();cx.arc(q.cx,q.cy,q.r+3,0,7);cx.lineWidth=2.5;cx.strokeStyle=C.gold2;cx.stroke()}}
     for(const b of balls)if(b.st==='fly'){const q=grp.low.at[b.ti],e=E(b.t),y0=SH+17;dot(b,600+(q.cx-600)*e,y0+(q.cy-y0)*e,Math.max(6,q.r))}
     drawSpot()}
+  if(hi&&isPodium()){cx.globalAlpha=E(hi);drawPodium();cx.globalAlpha=1;return}
   if(hi){cx.globalAlpha=E(hi);text((course?rndName(course.k)+'　':'')+'グループ分け',W/2,32,32,C.gold);cx.textAlign='right';text(`${slots.length} 人・${grp.sizes.length} グループ`,W-18,32,18,C.mut);cx.textAlign='center';groupBoxes(grp.full,null);
     for(const[l,i]of slots){const b=owner[key(l,i)],q=grp.full.at[i];if(!b)continue;const j=grp.of[i],rk=grp.adv[j].indexOf(b),off=rk<0&&grp.adv[j].length>=advNeed(j);
       if(rk>=0||advOver===i&&cx===main){cx.beginPath();cx.roundRect(q.x+1,q.y+1,q.w-2,q.h-2,7);if(rk>=0){cx.fillStyle=fa(C.gold,.3);cx.fill()}cx.lineWidth=rk>=0?2.5:1.5;cx.strokeStyle=rk>=0?C.gold:C.mut;cx.stroke()}cx.globalAlpha=E(hi)*(off?.35:1);
@@ -221,14 +222,18 @@ function drawGroups(){
    一覧で勝ち抜けた人を 1 位から順に選ぶ（grp.adv はグループごとの人の並び）。選んだ人だけで、次のグループ分けをする。
    course は 2 ラウンド目へ進んだときに作る。live は最初の参加者の全員、recs はラウンドごとの記録で、開いているラウンドは離れるときに書き戻す */
 let course=null,advOver=null;
-const everyone=()=>[...hub?hub.live:[],...course?course.live:[],...balls],rndName=k=>`第 ${k+1} ラウンド`,advN=()=>Math.max(1,Math.round($('advN').value)||2),advNeed=j=>Math.min(advN(),grp.sizes[j]),advIds=()=>{const a=[];for(let k=0;k<64;k++)for(const q of grp.adv)if(q[k])a.push(q[k].id??balls.indexOf(q[k]));return a};
+// 最後のラウンド: 1 グループだけになったら、全員に順位を付ける表彰台にする（抽選で作るグループは必ず 2 つ以上なので、1 グループなら最後）
+const isPodium=()=>!!grp&&!!course?.k&&grp.sizes.length===1;
+const everyone=()=>[...hub?hub.live:[],...course?course.live:[],...balls],rndName=k=>`第 ${k+1} ラウンド`,advN=()=>Math.max(1,Math.round($('advN').value)||2),advNeed=j=>isPodium()?grp.sizes[j]:Math.min(advN(),grp.sizes[j]),advIds=()=>{const a=[];for(let k=0;k<64;k++)for(const q of grp.adv)if(q[k])a.push(q[k].id??balls.indexOf(q[k]));return a};
 const ADV=['grpMode','grpNum','grpPer','advN','nextWay','nextJoin'],joinN=()=>$('nextWay').value==='join'?Math.max(2,Math.round($('nextJoin').value)||2):0;
 // 隣どうしのグループを m 個ずつ合わせる。余ったグループは最後の組に入れる
 function joinOf(K,m){const n=Math.max(1,Math.floor(K/m));return[...Array(n).keys()].map(j=>[...Array(j<n-1?m:K-m*(n-1)).keys()].map(i=>j*m+i))}
 const joinText=K=>{const a=joinOf(K,joinN()).map(g=>g.map(letters).join('+'));return a.length>6?a.slice(0,5).join('、')+` …（全 ${a.length} グループ）`:a.join('、')};
+// 次で最後か: 残りが「勝ち抜けの人数 × 合わせるグループの数」以下（2 人ずつの 2 グループなら 4 人）か、合わせると 1 グループになるとき
+const toPodium=(n,K,m)=>n<=advN()*(m||2)||m>0&&joinOf(K,m).length<2;
 // 次のラウンドの記録。合わせるときは抽選せず、前のグループの順・順位の順に枠へ入れる（draws の 4 は「前のラウンドから」）
 function nextRec(prev,m,set){
-  const own=prev.adv.map(a=>a.map(i=>prev.ids[i])),gs=m?joinOf(own.length,m).map(g=>g.flatMap(j=>own[j])).filter(g=>g.length):null,ids=gs?gs.flat():own.flat(),sizes=gs?gs.map(g=>g.length):planGroups(ids.length);
+  const own=prev.adv.map(a=>a.map(i=>prev.ids[i])),gs=toPodium(own.flat().length,own.length,m)?[own.flat()]:m?joinOf(own.length,m).map(g=>g.flatMap(j=>own[j])).filter(g=>g.length):null,ids=gs?gs.flat():own.flat(),sizes=gs?gs.map(g=>g.length):planGroups(ids.length);
   return{ids,sizes,draws:gs?ids.map((_,i)=>[i,1,i,4]):[],again:[],adv:sizes.map(()=>[]),set,merge:m}}
 // 合わせたラウンドで、それぞれのグループの人が前のどのグループから来たか（一覧の見出しに出す）
 function srcNow(){const q=course?.recs[course.k],p=course?.recs[course.k-1];if(!p||!q?.merge)return null;const g=new Map(p.adv.flatMap((a,j)=>a.map(i=>[p.ids[i],j])));return grp.sizes.map((_,j)=>[...new Set(balls.filter(b=>b.st==='seat'&&grp.of[b.ti]===j).map(b=>g.get(b.id)))].sort((a,b)=>a-b).map(letters).join('+'))}
@@ -238,13 +243,13 @@ const commitRound=()=>{if(course&&!rep)course.recs[course.k]=roundRec()};
 function openRound(k){
   const q=course.recs[k];course.k=k;ADV.forEach((id,i)=>{if(okFor($(id),q.set?.[i]))$(id).value=q.set[i]});
   reset(q.ids.map(i=>course.live[i]),q.sizes);resume({draws:q.draws,again:q.again,wins:[]});grp.adv=q.adv.map(a=>a.map(i=>balls[i]));grp.src=srcNow();showGroups();
-  $('msg').textContent=`${rndName(k)}。`+(phase==='end'&&noDraw()?'前のラウンドの勝ち抜けを合わせました':phase==='end'?groupText+tally():phase==='draw'?stateText():`${balls.length} 人。「グループ」で分け方を決めて、「ドラムを回す」で始めます`)}
-const canAdv=()=>!!grp&&phase==='end'&&!busy&&!rep,canNext=()=>advIds().length>1&&!(joinN()&&grp.sizes.length<2);   // 1 グループになったら、合わせる相手がいない
+  $('msg').textContent=`${rndName(k)}。`+(isPodium()?podText():phase==='end'&&noDraw()?'前のラウンドの勝ち抜けを合わせました':phase==='end'?groupText+tally():phase==='draw'?stateText():`${balls.length} 人。「グループ」で分け方を決めて、「ドラムを回す」で始めます`)}
+const canAdv=()=>!!grp&&phase==='end'&&!busy&&!rep,canNext=()=>advIds().length>1&&!isPodium();
 const advSame=()=>{const n=course?.recs[course.k+1];return!!n&&(n.merge||0)===joinN()&&[...n.ids].sort().join()===advIds().sort().join()};
 function advance(){
   if(!canAdv()||!canNext())return;const k=course?course.k:0;if(advSame()){commitRound();openRound(k+1);return}
   const short=grp.sizes.map((_,j)=>j).filter(j=>grp.adv[j].length<advNeed(j)),next=course?.recs[k+1];
-  if(short.length&&!confirm(`${short.length>5?short.length+' グループ':short.map(groupName).join('・')}で、勝ち抜けの人数が ${advN()} 人に足りません。このまま次のグループ分けに進みますか？`))return;
+  if(short.length&&!confirm(`${short.length>5?short.length+' グループ':short.map(groupName).join('・')}で、勝ち抜けの人数が ${advN()} 人に足りません。このまま次に進みますか？`))return;
   if(next?.draws.length&&!confirm(`勝ち抜けの人か分け方が変わったので、${rndName(k+1)}からのグループ分けが消えます。よろしいですか？`))return;
   if(!course){course={live:balls.map((b,i)=>({id:i,name:b.name,pic:b.pic,col:b.col})),recs:[],k:0};balls.forEach((b,i)=>b.id=i)}
   commitRound();course.recs.length=k+1;course.recs.push(nextRec(course.recs[k],joinN(),ADV.map(q=>$(q).value)));snd('pair');openRound(k+1)}
@@ -254,14 +259,43 @@ function redoRound(regroup){   // regroup: グループの分け方を変えた�
   const set=ADV.map(q=>$(q).value),m=regroup?0:course.recs[k].merge||0,q=nextRec(course.recs[k-1],m,set);course.recs.length=k;course.recs.push(q);openRound(k);return true}
 // 一覧の人をクリックすると勝ち抜けに入れ、もう一度クリックすると外す（下の順位が繰り上がる）
 function pickAdv(i){
-  const b=owner[key(1,i)],j=grp.of[i],a=grp.adv[j],k=a.indexOf(b);if(k>=0)a.splice(k,1);else if(a.length>=advNeed(j)){$('msg').textContent=`${groupName(j)}は ${a.length} 人選んであります。替えるときは、先に外す人をクリックしてください`;return}else a.push(b);
+  const b=owner[key(1,i)],j=grp.of[i],a=grp.adv[j],k=a.indexOf(b);if(isPodium()){pickPodium(b,a,k);return}if(k>=0)a.splice(k,1);else if(a.length>=advNeed(j)){$('msg').textContent=`${groupName(j)}は ${a.length} 人選んであります。替えるときは、先に外す人をクリックしてください`;return}else a.push(b);
   snd(k>=0?'slide':'win');$('msg').textContent=k>=0?`${b.name} を外しました`:`${groupName(j)} ${a.length} 位： ${b.name}`}
-const advAt=e=>{if(!canAdv()||M<1)return null;const q=pos(e),i=grp.full.at.findIndex(c=>q.x>=c.x&&q.x<=c.x+c.w&&q.y>=c.y&&q.y<=c.y+c.h);return i<0?null:i};
+const advAt=e=>{if(!canAdv()||M<1)return null;const q=pos(e),i=(isPodium()?podAt():grp.full.at).findIndex(c=>q.x>=c.x&&q.x<=c.x+c.w&&q.y>=c.y&&q.y<=c.y+c.h);return i<0?null:i};
+/* ---- 表彰台 ----
+   クリックした順に 1 位から上がる。1〜3 位は台の上、4 位から下とまだの人は、下の段に並べる */
+const PODX=[600,290,910],PODH=[170,112,66],podBase=()=>balls.length>3?566:600,podText=()=>{const a=grp.adv[0].length,n=balls.length;return a>=n?`全員の順位が決まりました。1 位： ${grp.adv[0][0].name}`:`${a+1} 位の人をクリックしてください（1 位から順に、${n} 人全員に付けられます）`};
+// 枠の番号順に、それぞれの人の置き場所（クリックの範囲も同じ）
+function podAt(){
+  const a=grp.adv[0],by=podBase(),who=slots.map(q=>owner[key(...q)]),low=[...a.slice(3),...who.filter(b=>!a.includes(b))],n=low.length,x0=20,y0=by+50,w=W-40,h=H-y0-10,pic=balls.some(b=>b.pic),asp=pic?1.35:3,cap=pic?125:62;   // cap: 台の上の人より大きくしない
+  let c=1,best=0;for(let k=1;k<=n;k++){const v=Math.min(w/k/asp,h/Math.ceil(n/k),cap);if(v>best+.01){best=v;c=k}}const r=Math.max(1,Math.ceil(n/c)),cw=Math.min(w/c,best*asp*1.25),ch=Math.min(h/r,cap*1.1);
+  return who.map(b=>{const k=a.indexOf(b);if(k>=0&&k<3){const top=by-PODH[k],bh=k?220:300;return{x:PODX[k]-140,y:top-bh,w:280,h:bh}}
+    const i=low.indexOf(b),row=Math.floor(i/c),m=row===r-1?n-c*(r-1):c;return{x:W/2+(i%c-m/2)*cw,y:y0+row*ch,w:cw,h:ch}})}
+function pickPodium(b,a,k){
+  if(k>=0){a.splice(k,1);snd('slide');$('msg').textContent=`${b.name} を外しました。${podText()}`;return}
+  a.push(b);const rest=balls.filter(q=>!a.includes(q));if(rest.length===1)a.push(rest[0]);   // 残りが 1 人なら、その人が最下位に決まる
+  if(a.length<balls.length){snd('win');$('msg').textContent=`${a.length} 位： ${b.name}。${podText()}`;return}
+  snd('end');$('msg').textContent=podText();for(let i=0;i<150;i++)sparks.push({x:600,y:150,vx:(rnd()-.5)*1100,vy:-rnd()*450,c:`hsl(${i*47%360} 70% 58%)`,t:0})}
+// 置き場所が変わった人を、なめらかに動かす
+function stepPodium(dt){
+  if(!isPodium()||phase!=='end')return;const at=podAt(),pod=grp.pod||(grp.pod=new Map()),e=Math.min(1,dt*7);
+  slots.forEach((q,i)=>{const b=owner[key(...q)],t=at[i],p=pod.get(b);if(!p){pod.set(b,{...t});return}for(const k in t)p[k]=Math.abs(t[k]-p[k])<.3?t[k]:p[k]+(t[k]-p[k])*e})}
+function drawPodium(){
+  const a=grp.adv[0],by=podBase(),n=balls.length,at=podAt();text('表彰台',W/2,34,36,C.gold);cx.textAlign='right';text(n+' 人',W-18,34,18,C.mut);cx.textAlign='center';
+  for(const k of[1,2,0]){if(k>=n)continue;const x=PODX[k]-(k?155:160),w=k?310:320,h=PODH[k],y=by-h,col=[C.gold,mixc(C.fg,C.bg,.3),mixc('#b87333',C.fg,.12)][k];
+    cx.fillStyle=mixc(C.bg,col,.34);cx.beginPath();cx.roundRect(x,y,w,h,[10,10,0,0]);cx.fill();cx.fillStyle=col;cx.beginPath();cx.roundRect(x,y,w,8,[10,10,0,0]);cx.fill();text(`${k+1} 位`,PODX[k],y+h/2+5,[62,48,36][k],col);
+    if(!a[k]){cx.setLineDash([8,8]);cx.lineWidth=2;cx.strokeStyle=C.line;cx.beginPath();cx.roundRect(PODX[k]-90,y-96,180,80,10);cx.stroke();cx.setLineDash([])}}
+  cx.fillStyle=C.rail;cx.fillRect(100,by,W-200,3);
+  if(a.length<n)text('まだ順位の付いていない人'+(n>3&&a.length>3?'と 4 位から下':''),W/2,by+28,17,C.mut);else if(n>3)text('4 位から下',W/2,by+28,17,C.mut);
+  slots.forEach((q,i)=>{const b=owner[key(...q)];if(!b)return;const p=grp.pod?.get(b)||at[i],k=a.indexOf(b),up=k>=0&&k<3,nh=b.pic?up?34:Math.min(22,p.h*.2):0,bw=p.w-(up?20:12),bh=p.h-nh-(up?18:10),f=fit(b,bw,bh),cy=up?p.y+p.h-nh-8-f.h/2:p.y+(p.h-nh)/2,x=p.x+p.w/2;
+    if(advOver===i&&cx===main){cx.beginPath();cx.roundRect(x-f.w/2-6,cy-f.h/2-6,f.w+12,f.h+12+nh,10);cx.lineWidth=2;cx.strokeStyle=C.gold2;cx.stroke()}
+    tile({...b,a:0,re:redoOf(b)},x,cy,bw,bh,12,1);if(b.pic)text(b.name,x,cy+f.h/2+nh*.55,nh*.72,k===0?C.gold:C.fg,bw);if(k>2){const s=Math.max(11,Math.min(20,p.h*.17));rankMark(k,x-f.w/2-2,cy-f.h/2+s*.5,s)}})}
 function rankMark(k,x,y,f){cx.save();cx.globalAlpha=1;const t=f<11?String(k+1):`${k+1} 位`;cx.font='bold '+f+FONT;const w=cx.measureText(t).width+f*.8;cx.beginPath();cx.roundRect(x,y-f*.75,w,f*1.5,f*.4);cx.fillStyle=C.gold;cx.fill();text(t,x+w/2,y,f,C.bg);cx.restore()}
 function groupButtons(){
-  if(!grp){$('advSec').hidden=true;return}const end=phase==='end',n=advIds().length,k=course?.k||0,same=end&&advSame();$('advSec').hidden=!end;$('advGo').hidden=!end;$('advGo').disabled=!canNext();$('advGo').hidden=!end||!!joinN()&&grp.sizes.length<2;$('nextJoinL').hidden=!joinN();
-  $('advGo').textContent=same?rndName(k+1)+'へ':n?joinN()?`${n} 人で次のグループへ（合わせる）`:`${n} 人で次の抽選へ`:'次のグループへ';$('rndPrev').hidden=!k;$('advClear').disabled=!n;if(k)$('reset').textContent='このラウンドを最初から';
-  if(end){const d=grp.sizes.filter((_,j)=>grp.adv[j].length>=advNeed(j)).length;$('advMsg').textContent=d===grp.sizes.length?`全グループの勝ち抜けが決まりました（${n} 人）。`:`一覧で、勝ち抜けた人を 1 位から順にクリックします。もう一度クリックすると外れます。選び終わったグループ ${d} / ${grp.sizes.length}`;if(joinN()&&grp.sizes.length>1)$('advMsg').textContent+=`　次のグループ: ${joinText(grp.sizes.length)}`}}
+  if(!grp){$('advSec').hidden=true;return}const end=phase==='end',n=advIds().length,k=course?.k||0,same=end&&advSame();$('advSec').hidden=!end;$('advGo').hidden=!end;$('advGo').disabled=!canNext();const pod=isPodium();$('advGo').hidden=!end||pod;$('advTop').hidden=$('nextBar').hidden=pod;$('advHead').textContent=pod?'順位':'勝ち抜け';if(pod)$('fixPair').hidden=true;$('nextJoinL').hidden=!joinN();
+  const last=n>1&&!pod&&toPodium(n,grp.sizes.length,joinN());$('advGo').textContent=same?last?'表彰台へ':rndName(k+1)+'へ':last?`${n} 人で表彰台へ`:n?joinN()?`${n} 人で次のグループへ（合わせる）`:`${n} 人で次の抽選へ`:'次のグループへ';$('rndPrev').hidden=!k;$('advClear').disabled=!n;if(k)$('reset').textContent='このラウンドを最初から';
+  if(pod&&end){$('advMsg').textContent=podText()+(n?'。表彰台の人をもう一度クリックすると外れ、下の順位が繰り上がります':'');return}
+  if(end){const d=grp.sizes.filter((_,j)=>grp.adv[j].length>=advNeed(j)).length;$('advMsg').textContent=d===grp.sizes.length?`全グループの勝ち抜けが決まりました（${n} 人）。`:`一覧で、勝ち抜けた人を 1 位から順にクリックします。もう一度クリックすると外れます。選び終わったグループ ${d} / ${grp.sizes.length}`;if(last)$('advMsg').textContent+='　次は 1 グループにまとめて、全員に順位を付けます';else if(joinN()&&grp.sizes.length>1)$('advMsg').textContent+=`　次のグループ: ${joinText(grp.sizes.length)}`}}
 const groupText='グループ分けが決まりました';
 function showGroups(){
   const on=!!grp;$('panel').classList.toggle('grp',on);$('kind').value=on?'group':'tour';
@@ -592,7 +626,7 @@ function step(dt){
   }
   for(const b of balls){const to=M===1&&b.st==='seat'?1:0;b.open=to?Math.min(1,b.open+dt/.35):Math.max(0,b.open-dt/.12)}
   if(!mute){const m=showCard()?match():null,k=m?m.map(b=>balls.indexOf(b)).join():'';if(k!==cardKey){cardKey=k;cardT=0}else if(m){const a=cardT;cardT+=dt;if(a<HIT&&cardT>=HIT)fxSnd()}}
-  stepCam(dt);
+  stepCam(dt);stepPodium(dt);
   for(const k in flash)flash[k]=Math.max(0,flash[k]-dt*2.2);
   for(const s of sparks){s.t+=dt;s.vy+=700*dt;s.x+=s.vx*dt;s.y+=s.vy*dt}sparks=sparks.filter(s=>s.t<2.5);
 }
@@ -1338,7 +1372,7 @@ cv.addEventListener('click',e=>{if(duel||busy||view)return;const to=slotAt(pos(e
 cv.addEventListener('mousemove',e=>{spotOver=slotAt(pos(e));if(spotOver)cv.style.cursor='pointer'});cv.addEventListener('mouseleave',()=>spotOver=null);
 $('pickClose').onclick=dismiss;$('pickQ').oninput=fillPick;$('pickDraw').onclick=()=>{const p=picking;closePick();redraw(p)};$('pickOut').onclick=()=>{const p=picking;closePick();takeOut(p)};
 $('pick').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){dismiss();return}if(e.key==='Enter'&&e.target===$('pickQ')&&!e.isComposing){const a=$('pickList').querySelectorAll('button');if(a.length===1)a[0].click()}});
-$('advGo').onclick=advance;$('rndPrev').onclick=()=>{if(busy||!course?.k)return;commitRound();openRound(course.k-1)};$('advClear').onclick=()=>{if(!canAdv())return;grp.adv=grp.adv.map(()=>[]);$('msg').textContent='勝ち抜けの選択を消しました'};
+$('advGo').onclick=advance;$('rndPrev').onclick=()=>{if(busy||!course?.k)return;commitRound();openRound(course.k-1)};$('advClear').onclick=()=>{if(!canAdv())return;grp.adv=grp.adv.map(()=>[]);$('msg').textContent=isPodium()?podText():'勝ち抜けの選択を消しました'};
 $('nextJoin').onchange=()=>{const e=$('nextJoin');e.value=Math.max(2,Math.min(64,Math.round(e.value)||2))};
 $('advN').onchange=()=>{const e=$('advN');e.value=Math.max(1,Math.min(64,Math.round(e.value)||2));if(grp)grp.adv.forEach((a,j)=>a.length=Math.min(a.length,advNeed(j)))};
 cv.addEventListener('click',e=>{const i=advAt(e);if(i!=null)pickAdv(i)});cv.addEventListener('mousemove',e=>{advOver=advAt(e);if(advOver!=null)cv.style.cursor='pointer'});cv.addEventListener('mouseleave',()=>advOver=null);
