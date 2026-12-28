@@ -6,9 +6,9 @@
 //   at   … 当たりの枠の中心 x・y、コマの基準の幅 w、画像の高さの上限 ih（後から書き換えてよい）
 //   set  … 今の設定。dir（'slide' 横 / 'roll' 縦）・lanes（本数）・line / roll（横 / 縦で並べる人数）・ratio・ratioW・ratioH
 //   rnd  … 0 以上 1 未満の乱数、snd … 音を鳴らす合図（'tick'）、font … 文字の大きさの後ろに付ける書体
-//   W    … 舞台の幅
+//   W    … 舞台の幅、wrap … true なら、長い名前をコマの中で折り返す（なければ 1 行に縮める）
 // コマにする人は {name, col, pic}。pic は画像がないときは空、あるときは {src, full}
-window.createDrum=({at,set,rnd,snd,font,W=1200})=>{
+window.createDrum=({at,set,rnd,snd,font,W=1200,wrap=false})=>{
   const LH=150;   // 縦に流れるドラムの、中央から下端までの長さ
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const slide=()=>set.dir==='slide',lineN=()=>+(slide()?set.line:set.roll);
@@ -90,10 +90,29 @@ window.createDrum=({at,set,rnd,snd,font,W=1200})=>{
       face(cx,b,X,Y,q0,sc,w)}
     cx.globalAlpha=1;const g=cx.createLinearGradient(l,0,l+w,0);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.12,'rgba(0,0,0,0)');g.addColorStop(.88,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=g;cx.fillRect(l,t,w,bot-t);cx.restore();
     cx.fillStyle=C.frame;cx.fillRect(l-4,t,4,bot-t);cx.fillRect(l+w,t,4,bot-t);cx.fillRect(l-4,bot,w+8,4)}
+  // 名前を幅 w・高さ h に収める折り返し。{lines, size, wide}（wide は 100px で書いたときの一番長い行の幅）を返す
+  // 語の切れ目で分け、行の長さをそろえる。行を増やすのは、文字がはっきり大きくなるときだけ
+  const LINE=1.18,memo=new Map(),seg=g=>window.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:g}):{segment:t=>[...t].map(segment=>({segment}))},words=seg('word'),chars=seg('grapheme');
+  function layout(cx,text,w,h,max){
+    const id=[text,w.toFixed(1),h.toFixed(1),max.toFixed(1)].join('|');if(memo.has(id))return memo.get(id);
+    cx.save();cx.font='bold 100'+font;const len=t=>cx.measureText(t).width,one=len(text)||1;let best={lines:[text],size:Math.min(max,100*w/one,h/LINE),wide:one};
+    if(best.size<max){
+      const big=200*w/max,us=[];let open='';   // 1 語で big より長いものは、語の途中でも分ける
+      for(const{segment:t}of words.segment(text))for(const u of len(t)>big?[...chars.segment(t)].map(q=>q.segment):[t]){
+        if(/^[（「『【〈《(\[{]$/.test(u)){open+=u;continue}
+        if(us.length&&!open&&/^[\s、。，．・：；！？!?,.:;)\]}」』】〉》）ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々〜…]+$/.test(u))us[us.length-1]+=u;else{us.push(open+u);open=''}}   // 行の頭に置けない文字は、前に付ける
+      if(open)us.push(open);
+      const pack=lim=>{const a=[];let c='';for(const u of us){if(c&&len((c+u).trim())>lim){a.push(c.trim());c=u}else c+=u}a.push(c.trim());return a.filter(Boolean)};
+      for(let n=2;n<=Math.min(5,us.length);n++){
+        let lo=0,hi=one;for(let i=0;i<12;i++){const m=(lo+hi)/2;if(pack(m).length<=n)hi=m;else lo=m}   // n 行に収まる、一番短い幅
+        const lines=pack(hi),wide=Math.max(...lines.map(len))||1,size=Math.min(max,100*w/wide,h/lines.length/LINE);if(size>best.size*1.08)best={lines,size,wide}}}
+    cx.restore();if(memo.size>4000)memo.clear();memo.set(id,best);return best}
+  const write=(cx,{lines},size,x,y)=>{cx.font='bold '+size+font;lines.forEach((t,i)=>cx.fillText(t,x,y+(i-(lines.length-1)/2)*size*LINE))};
+  const label=(cx,b,q=cell(),sc=1)=>layout(cx,b.name,(q.w-q.pad)*sc,q.h*.94*sc,q.font*sc);   // コマに書く名前の折り返し
   // コマの中身。画像は縦横比を変えずに収め、なければ名前を書く
   function face(cx,b,X,Y,q0,sc,w){
     if(b.pic){const f=fit(b,q0.bw*sc,q0.bh*sc);cx.drawImage(b.pic.full,X-f.w/2,Y-f.h/2,f.w,f.h)}
-    else{cx.save();cx.fillStyle='#fff';cx.font='bold '+q0.font*sc+font;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=4;cx.fillText(b.name,X,Y,w-q0.pad*sc);cx.restore()}}
+    else{cx.save();cx.fillStyle='#fff';cx.font='bold '+q0.font*sc+font;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=4;if(wrap){const t=label(cx,b,q0,sc);write(cx,t,t.size,X,Y)}else cx.fillText(b.name,X,Y,w-q0.pad*sc);cx.restore()}}
   // 帯と当たりの枠を描く。C は配色（frame: 帯の縁、gold: 当たりの枠）。文字は中央ぞろえにしてから呼ぶ
   function draw(cx,d,C,now){
     const{x,y}=at,{w,h}=cell(),hz=slide(),v=hz?h:w,o=d.ro??laneK(d),E=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},e1=E(o),e2=E(o-1),mid=(a,b)=>a+(b-a)*e2;
@@ -105,5 +124,5 @@ window.createDrum=({at,set,rnd,snd,font,W=1200})=>{
     cx.lineWidth=5;cx.strokeStyle=C.gold;cx.beginPath();cx.roundRect(x-w/2-(hz?0:2),y-h/2-(hz?2:0),w+(hz?0:4),h+(hz?4:0),6);cx.stroke();
     const q=Math.max(.65,hz?w/at.w:w/214)*(1-e1);if(q>.05){cx.fillStyle=C.gold;for(const s of[-1,1]){cx.beginPath();if(hz){const v=y+s*(h/2-3);cx.moveTo(x,v);cx.lineTo(x-13*q,v+s*22*q);cx.lineTo(x+13*q,v+s*22*q)}else{const v=x+s*(w/2-3);cx.moveTo(v,y);cx.lineTo(v+s*22*q,y-13*q);cx.lineTo(v+s*22*q,y+13*q)}cx.fill()}}}
 
-  return{slide,cell,ratio,aspect,fit,zoom,camY,make,drop,spin,mix,mixOnce,idle,lanes,step,draw};
+  return{slide,cell,ratio,aspect,fit,zoom,camY,make,drop,spin,mix,mixOnce,idle,lanes,step,draw,layout,label,write,LINE};
 };
