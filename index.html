@@ -1209,17 +1209,24 @@ async function takeShot(){
   else{bs.forEach((b,i)=>addList('shot','img',b,scopeName(js[i]),`tournament_${t}_${scopeFile(js[i])}.png`));allButton('shot')}
   say(`撮りました（1920×1080 / ${bs.length>1?bs.length+' 枚 / ':''}${(bs.reduce((p,b)=>p+b.size,0)/1048576).toFixed(1)} MB）。下で確認してからダウンロードできます`)}
 async function makeMovie(){
-  const js=scopeOf('mvSc'),kind=mvK(),say=t=>$('mvMsg').textContent=t,t0=performance.now(),out=[];if(noFinal(js)){say(noFinal(js));return}
+  const js=scopeOf('mvSc'),kind=mvK(),say=t=>$('mvMsg').textContent=t,t0=performance.now(),out=[],bad=[];if(noFinal(js)){say(noFinal(js));return}
   lock(true);stop=false;clearList('mv');$('mvOut').hidden=$('mvDl').hidden=true;
   try{
-    for(const[i,j]of js.entries()){const name=scopeName(j),o=await movieOne(j,js.length>1?`${name}（${i+1} / ${js.length} 本目）： `:'');if(!o)break;out.push(o);const part=o.cut||o.fail,end=part?'_part.mp4':'.mp4';
+    for(const[i,j]of js.entries()){const name=scopeName(j);let o;   // 何本も作るときは、エラーになっても次へ進む（bad: エラーになった分）
+      try{o=await movieOne(j,js.length>1?`${name}（${i+1} / ${js.length} 本目）： `:'')}catch(e){if(js.length<2)throw e;bad.push({name,e});continue}
+      if(!o)break;if(o.fail)bad.push({name,o,e:o.fail});out.push(o);const part=o.cut||o.fail,end=part?'_part.mp4':'.mp4';
       if(j==null){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(o.blob);$('mvOut').src=url;$('mvOut').hidden=false;const a=$('mvDl');a.href=url;a.download=(grp?filePre():'tournament_'+kind)+end;a.hidden=false}
       else addList('mv','video',o.blob,name+(part?'（途中まで）':''),`tournament_${kind}_${scopeFile(j)}${end}`);
-      if(part)break}
-    allButton('mv');const sum=k=>out.reduce((p,o)=>p+k(o),0),z=out.at(-1),
-      head=z?.cut||z?.fail?`${z.fail?`途中でエラーになりました（${z.fail.message||z.fail}）。`:'途中で止めました。'}${js.length>1?`${out.length} 本を残しています。最後の 1 本は`:''}${z.cut?`全体の約 ${Math.max(1,Math.round(z.cut*100))}% までの動画です`:'映像は最後まであります'}${z.quiet==null?'':z.quiet?`。音は約 ${z.quiet.toFixed(0)} 秒までです`:'。音は入っていません'}`:out.length<js.length?`動画作りを止めました。${out.length} 本はできています`:'できました';
+      if(stop)break}
+    allButton('mv');const sum=k=>out.reduce((p,o)=>p+k(o),0),z=out.at(-1),why=e=>e.message||e,pc=o=>`約 ${Math.max(1,Math.round(o.cut*100))}% まで`,
+      au=o=>o.quiet==null?'':o.quiet?`音は約 ${o.quiet.toFixed(0)} 秒まで`:'音なし',
+      list=bad.slice(0,6).map(({name,o})=>`${name}（${o?[o.cut?pc(o):'映像は最後まで',au(o)].filter(Boolean).join('、'):'残せませんでした'}）`).join('、')+(bad.length>6?` ほか ${bad.length-6} 本`:''),
+      halted=z?.cut&&!z.fail,half=halted?`途中で止めました。${js.length>1?`${out.length} 本を残しています。最後の 1 本は`:''}全体の${pc(z)}の動画です`:'',
+      head=js.length>1&&bad.length?`${half?half+'。':out.length+bad.filter(q=>!q.o).length<js.length?'途中で止めました。':''}${js.length} 本のうち ${out.filter(o=>!o.cut&&!o.fail).length} 本ができました。エラー（${why(bad[0].e)}）になったのは ${list}です`
+        :z?.fail?`途中でエラーになりました（${why(z.fail)}）。${z.cut?`全体の${pc(z)}の動画です`:'映像は最後まであります'}${z.quiet==null?'':z.quiet?`。${au(z)}です`:'。音は入っていません'}`
+        :half?half:out.length<js.length?`動画作りを止めました。${out.length} 本はできています`:'できました';
     const left=js[0]==='hub'?hub.sizes.length-doneBlocks().length:0;
-    say(!out.length?'動画作りを止めました':`${head}（1920×1080 / ${$('mvFps').value} fps / ${js.length>1?out.length+' 本 / 計 ':''}${sum(o=>o.dur).toFixed(0)} 秒 / ${(sum(o=>o.blob.size)/1048576).toFixed(1)} MB${out[0].au?'':' / 音なし'}、作成 ${((performance.now()-t0)/1000).toFixed(0)} 秒）。${left?`組み合わせの決まっていない ${left} ブロックは入っていません。`:''}下で確認してからダウンロードできます`);
+    say(!out.length?bad.length?'作れませんでした： '+why(bad[0].e):'動画作りを止めました':`${head}（1920×1080 / ${$('mvFps').value} fps / ${js.length>1?out.length+' 本 / 計 ':''}${sum(o=>o.dur).toFixed(0)} 秒 / ${(sum(o=>o.blob.size)/1048576).toFixed(1)} MB${out.some(o=>o.au)?'':' / 音なし'}、作成 ${((performance.now()-t0)/1000).toFixed(0)} 秒）。${left?`組み合わせの決まっていない ${left} ブロックは入っていません。`:''}下で確認してからダウンロードできます`);
   }catch(e){allButton('mv');say((out.length?`${out.length} 本はできましたが、続きを`:'')+'作れませんでした： '+(e?.message||e))}
   finally{$('mvBar').hidden=true;lock(false)}
 }
