@@ -4,3 +4,7 @@
 - [見本の画像の出典](/docs/samples.md)
 - [MIT License](/LICENSE-MIT)
 - [Apache License 2.0](/LICENSE-APACHE)
+- English
+  - [README](/README.en.md)
+  - [Getting started](/docs/en/install.md)
+  - [Manual](/docs/en/manual.md)
