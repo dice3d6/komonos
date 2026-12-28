@@ -373,7 +373,10 @@ Spins the drum to pick one item and shows it across the whole screen. It starts 
 - By default every spin picks from all items, so the same one can come up again
 - With “Remove picked items” on, an item leaves the drum when you close the result or spin again
   - “Put everything back”, turning the setting off, or reopening the page returns them
-- There is no list of past results, no video export and no saving to a file
+- There is no list of past results and no video export
+- “Save to a file” keeps the items, images, removed items and settings in `drum-pickup_(date).json`
+  - Choose it with “Load from a file” or drag it onto the page. It replaces what is there now
+  - The file contains your items and images as they are, so take care when sharing it
 - An image goes to the item with the same name as its file; if there is none, an item is added
 - Direction, lanes, items shown, frame ratio and shuffling work as in Tournament Draw
 - Items and settings are remembered separately from Tournament Draw and Group Box Draw. Images are not remembered
