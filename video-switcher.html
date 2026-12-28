@@ -22,12 +22,14 @@ button:disabled{opacity:.45;cursor:default}
 .item .go{flex:1;min-width:0;padding:10px 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold}
 .item .go.now{background:#23774a;color:#fff;border-color:#23774a}
 textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-radius:6px}
+#home{display:inline-block;margin-bottom:8px;color:#1d6b41}
 #msg{min-height:1.6em;color:#a3341f;white-space:pre-line}#time{font-size:13px;color:#4d6356}
 :focus-visible{outline:3px solid #d9a441;outline-offset:2px}
 </style></head><body>
 <div id="main">
   <div id="stage"><div class="layer" id="yt"><div id="ytp"></div></div><div class="layer" id="file"></div><div class="layer" id="rx"></div></div>
   <div id="panel">
+    <a id="home" href="index.html">← 目次</a>
     <h2>この PC の動画</h2><div class="list" id="locals"></div>
     <div class="row"><button id="pickV" type="button">動画を選ぶ</button><button id="allow" type="button" hidden>前回のファイルを使う</button></div>
     <h2>サードパーティの動画（YouTube・リンク）</h2><div class="list" id="videos"></div>
@@ -72,7 +74,7 @@ async function takeFiles(got,toRx){
     const kind=fileKind(f);if(!kind||(!toRx&&kind==='image')){bad.push(f.name);continue}
     const it={src:'local',kind,id:crypto.randomUUID(),name:f.name.replace(/\.\w+$/,'')};
     try{if(!h)throw 0;await db('readwrite',d=>d.put(h,it.id))}catch{it.once=once=true}
-    opened.set(it.id,URL.createObjectURL(f));(toRx?st.reactions:st.videos).push(it);st.locked=true;
+    openFile(it.id,f);(toRx?st.reactions:st.videos).push(it);st.locked=true;
   }
   if(bad.length)say('使えないファイルです: '+bad.join('、'));else if(once)say('このブラウザはファイルの場所を覚えられないため、次に開いたときは選び直しが必要です。');
   save();render();
@@ -83,12 +85,19 @@ async function reopen(items,ask){
     if(!isLocal(it)||opened.has(it.id))continue;
     try{const h=await db('readonly',d=>d.get(it.id));if(!h)throw new Error('参照がありません');
       const q={mode:'read'};if(await h.queryPermission(q)!=='granted'&&(!ask||await h.requestPermission(q)!=='granted'))continue;
-      opened.set(it.id,URL.createObjectURL(await h.getFile()))}
+      openFile(it.id,await h.getFile())}
     catch(e){if(ask||e.name==='NotFoundError')say('「'+it.name+'」を開けません。移動したか削除された可能性があります。× で消して選び直してください。')}
   }
   render();
 }
-async function ready(it){if(isLocal(it)&&!opened.has(it.id))await reopen([it],true);return !isLocal(it)||opened.has(it.id)}
+const stamps=new Map(),openFile=(id,f)=>{opened.set(id,URL.createObjectURL(f));stamps.set(id,f.lastModified+'/'+f.size)};
+async function ready(it){
+  if(!isLocal(it))return true;
+  if(!opened.has(it.id))await reopen([it],true);
+  // 開いた後に書き出し直されたファイルは、前の URL では読めないので開き直す
+  else if(!it.once)try{const f=await(await db('readonly',d=>d.get(it.id))).getFile();if(stamps.get(it.id)!==f.lastModified+'/'+f.size){pool.delete(opened.get(it.id));openFile(it.id,f)}}catch{}
+  return opened.has(it.id);
+}
 function forget(it){if(!isLocal(it))return;const u=opened.get(it.id);if(u){pool.delete(u);URL.revokeObjectURL(u);opened.delete(it.id)}db('readwrite',d=>d.delete(it.id)).catch(()=>{})}
 
 // ---- サードパーティ（リンク）の解析 ----
@@ -247,8 +256,8 @@ el.pop.hidden=!('documentPictureInPicture'in window);
 el.pop.onclick=async()=>{
   if(documentPictureInPicture.window){documentPictureInPicture.window.close();return}
   const w=await documentPictureInPicture.requestWindow({width:380,height:640});
-  w.document.head.append(document.querySelector('style').cloneNode(true));w.document.title=document.title;w.document.body.append(el.panel);w.addEventListener('keydown',keys);el.pop.textContent='元に戻す';
-  w.addEventListener('pagehide',()=>{el.main.append(el.panel);el.pop.textContent='小窓に移す'});
+  w.document.head.append(document.querySelector('style').cloneNode(true));w.document.title=document.title;w.document.body.append(el.panel);el.home.hidden=true;w.addEventListener('keydown',keys);el.pop.textContent='元に戻す';
+  w.addEventListener('pagehide',()=>{el.main.append(el.panel);el.home.hidden=false;el.pop.textContent='小窓に移す'});
 };
 render();reopen([...st.videos,...st.reactions],false);
 </script></body></html>
