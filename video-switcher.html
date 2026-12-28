@@ -31,7 +31,7 @@ textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-
   <div id="panel">
     <a id="home" href="index.html">← 目次</a>
     <h2>この PC の動画</h2><div class="list" id="locals"></div>
-    <div class="row"><button id="pickV" type="button">動画を選ぶ</button><button id="allow" type="button" hidden>前回のファイルを使う</button></div>
+    <div class="row"><button id="pickV" type="button">動画を選ぶ</button><button id="allow" type="button" hidden>前回のファイルを使う</button><button id="relink" type="button" hidden>見つからないファイルを選び直す</button></div>
     <h2>サードパーティの動画（YouTube・リンク）</h2><div class="list" id="videos"></div>
     <div class="row"><button id="stop" type="button">止める（Esc）</button><label>音量 <input id="vol" type="range" min="0" max="100"></label></div>
     <h2>リアクション</h2><div class="list" id="reactions"></div>
@@ -42,6 +42,10 @@ textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-
     <div class="row"><button id="addV" type="button">動画に追加</button><button id="addR" type="button">リアクションに追加</button></div>
     <div class="row"><label>サイズ <select id="size"><option>1280×720</option><option>1920×1080</option><option>960×540</option></select></label><label>背景 <input id="bg" type="color"></label></div>
     <div id="lockNote">サイズは、最初の動画や素材を読み込むと変更できなくなります。</div>
+    <h2>セーブ・ロード</h2>
+    <div class="row"><button id="dataSave" type="button">ファイルにセーブ</button><button id="dataLoad" type="button">ファイルからロード</button><input type="file" id="dataFile" accept=".json,application/json" hidden></div>
+    <div>一覧・サイズ・背景・音量を残します。この PC の動画や素材は、中身を入れず名前だけを残します。</div>
+    <div id="dataMsg" role="status"></div>
     <div class="row"><button id="pop" type="button">小窓に移す</button><button id="clear" type="button">すべて消す</button></div>
   </div>
 </div>
@@ -51,30 +55,44 @@ const FADE=200,KEY='video-switcher-state',CRACKER={kind:'cracker',name:'クラ�
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let st={size:'1280×720',locked:false,bg:'#000000',vol:80,videos:[],reactions:[]};
 try{st={...st,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
-// この PC のファイルは、参照（ハンドル）を覚えられたものだけ残す
-const save=()=>{const keep=a=>a.filter(x=>!x.once);try{localStorage.setItem(KEY,JSON.stringify({...st,videos:keep(st.videos),reactions:keep(st.reactions)}))}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const say=t=>{el.msg.textContent=t||''};
 
 // ---- この PC の素材。中身は写さず、ファイルの場所への参照だけを覚える ----
 const isLocal=x=>x.src==='local',ordered=()=>[...st.videos.filter(isLocal),...st.videos.filter(x=>!isLocal(x))];
+const locals=()=>[...st.videos,...st.reactions].filter(isLocal),missing=new Set(); // missing: 場所がわからない素材の id
 const opened=new Map(),urlOf=x=>isLocal(x)?opened.get(x.id):x.url; // opened: id → 開いたファイルの URL
 const db=(mode,run)=>new Promise((ok,ng)=>{const o=indexedDB.open('video-switcher',1);o.onupgradeneeded=()=>o.result.createObjectStore('files');o.onerror=()=>ng(o.error);o.onsuccess=()=>{const t=o.result.transaction('files',mode),q=run(t.objectStore('files'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>{o.result.close();ng(t.error)}}});
 const fileKind=f=>/^image\//.test(f.type)?'image':/^video\//.test(f.type)||/\.(mp4|webm|m4v|mov)$/i.test(f.name)?'file':'';
-async function addLocal(toRx){
-  let got;
+async function pick(images){
   if(window.showOpenFilePicker){
-    try{got=await showOpenFilePicker({multiple:true,types:[{description:toRx?'画像・動画':'動画',accept:{'video/*':['.mp4','.webm','.m4v','.mov'],...(toRx?{'image/*':['.gif','.webp','.png','.jpg','.jpeg','.avif']}:{})}}]})}catch(e){if(e.name!=='AbortError')say(e.message);return}
-    got=await Promise.all(got.map(async h=>({h,f:await h.getFile()})));
-  }else got=await new Promise(ok=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=toRx?'video/*,image/*':'video/*';i.onchange=()=>ok([...i.files].map(f=>({f})));i.click()});
-  await takeFiles(got,toRx);
+    try{const hs=await showOpenFilePicker({multiple:true,types:[{description:images?'画像・動画':'動画',accept:{'video/*':['.mp4','.webm','.m4v','.mov'],...(images?{'image/*':['.gif','.webp','.png','.apng','.jpg','.jpeg','.avif']}:{})}}]});return await Promise.all(hs.map(async h=>({h,f:await h.getFile()})))}
+    catch(e){if(e.name!=='AbortError')say(e.message);return[]}
+  }
+  return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=images?'video/*,image/*':'video/*';i.onchange=()=>ok([...i.files].map(f=>({f})));i.click()});
+}
+const addLocal=async toRx=>takeFiles(await pick(toRx),toRx);
+// ファイルを開き、場所を覚える。覚えられないブラウザでは once を付ける
+async function attach(it,{h,f}){
+  it.file=f.name;delete it.once;missing.delete(it.id);openFile(it.id,f);
+  try{if(!h)throw 0;await db('readwrite',d=>d.put(h,it.id))}catch{it.once=true}
+}
+// 見つからない素材に、選ばれたファイルを名前で結び付ける。1 つだけなら、名前が違ってもよい
+async function relink(got){
+  if(!got.length)return;
+  const lost=locals().filter(x=>missing.has(x.id));let n=0;
+  for(const g of got)for(const it of lost)if(missing.has(it.id)&&fileKind(g.f)===it.kind&&(g.f.name===it.file||lost.length===1&&got.length===1)){await attach(it,g);n++}
+  save();render();
+  const left=lost.filter(x=>missing.has(x.id));if(!left.length)el.dataMsg.textContent='';
+  say(left.length?(n?'':'同じ名前のファイルがありません。')+'まだ見つからないファイル: '+left.map(x=>x.file||x.name).join('、'):'');
 }
 async function takeFiles(got,toRx){
+  if(!got.length)return;
   const bad=[];let once=false;say();
   for(const{h,f}of got){
     const kind=fileKind(f);if(!kind||(!toRx&&kind==='image')){bad.push(f.name);continue}
     const it={src:'local',kind,id:crypto.randomUUID(),name:f.name.replace(/\.\w+$/,'')};
-    try{if(!h)throw 0;await db('readwrite',d=>d.put(h,it.id))}catch{it.once=once=true}
-    openFile(it.id,f);(toRx?st.reactions:st.videos).push(it);st.locked=true;
+    await attach(it,{h,f});once||=!!it.once;(toRx?st.reactions:st.videos).push(it);st.locked=true;
   }
   if(bad.length)say('使えないファイルです: '+bad.join('、'));else if(once)say('このブラウザはファイルの場所を覚えられないため、次に開いたときは選び直しが必要です。');
   save();render();
@@ -83,10 +101,10 @@ async function takeFiles(got,toRx){
 async function reopen(items,ask){
   for(const it of items){
     if(!isLocal(it)||opened.has(it.id))continue;
-    try{const h=await db('readonly',d=>d.get(it.id));if(!h)throw new Error('参照がありません');
+    try{const h=await db('readonly',d=>d.get(it.id));if(!h){missing.add(it.id);continue}
       const q={mode:'read'};if(await h.queryPermission(q)!=='granted'&&(!ask||await h.requestPermission(q)!=='granted'))continue;
       openFile(it.id,await h.getFile())}
-    catch(e){if(ask||e.name==='NotFoundError')say('「'+it.name+'」を開けません。移動したか削除された可能性があります。× で消して選び直してください。')}
+    catch(e){if(e.name==='NotFoundError')missing.add(it.id);else if(ask)say('「'+it.name+'」を開けません: '+e.message)}
   }
   render();
 }
@@ -96,9 +114,11 @@ async function ready(it){
   if(!opened.has(it.id))await reopen([it],true);
   // 開いた後に書き出し直されたファイルは、前の URL では読めないので開き直す
   else if(!it.once)try{const f=await(await db('readonly',d=>d.get(it.id))).getFile();if(stamps.get(it.id)!==f.lastModified+'/'+f.size){pool.delete(opened.get(it.id));openFile(it.id,f)}}catch{}
+  if(missing.has(it.id))say('「'+(it.file||it.name)+'」が見つかりません。「見つからないファイルを選び直す」から選んでください。');
   return opened.has(it.id);
 }
-function forget(it){if(!isLocal(it))return;const u=opened.get(it.id);if(u){pool.delete(u);URL.revokeObjectURL(u);opened.delete(it.id)}db('readwrite',d=>d.delete(it.id)).catch(()=>{})}
+// 場所の記憶は消さない。セーブしたファイルをロードしたときに、また使えるようにするため
+function forget(it){if(!isLocal(it))return;const u=opened.get(it.id);if(u){pool.delete(u);URL.revokeObjectURL(u);opened.delete(it.id)}missing.delete(it.id)}
 
 // ---- サードパーティ（リンク）の解析 ----
 function parse(line){
@@ -228,6 +248,41 @@ function cracker(){
   return{node:c,nearEnd,go(){id=requestAnimationFrame(draw);setTimeout(k,RX_MS-FADE)},stop(){cancelAnimationFrame(id)}};
 }
 
+// ---- セーブとロード ----
+const FORMAT={app:'video-switcher',version:1};
+const dataNow=()=>({...FORMAT,savedAt:new Date().toISOString(),size:st.size,bg:st.bg,vol:st.vol,videos:st.videos.map(({once,...x})=>x),reactions:st.reactions.map(({once,...x})=>x)});
+function dataSave(){
+  const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`video-switcher_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.json`;
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(dataNow(),null,1)],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  el.dataMsg.textContent='セーブしました（'+name+'）。';
+}
+// 知っている項目だけを取り出す。おかしい項目があれば、全体をロードしない
+function readData(o){
+  if(o?.app!==FORMAT.app)throw new Error('このツールでセーブしたファイルではありません');
+  if(o.version!==FORMAT.version)throw new Error('新しい版のツールでセーブしたファイルです');
+  const broken=()=>{throw new Error('ファイルの内容が壊れています')},str=x=>typeof x==='string'&&x?x:broken();
+  const item=(x,toRx)=>{
+    const kind=x?.kind,base={kind,name:str(x?.name)};if(!(toRx?['file','image']:['file','yt']).includes(kind))broken();
+    if(x.src==='local'){if(kind==='yt')broken();return{...base,src:'local',id:str(x.id),...(x.file?{file:str(x.file)}:{})}}
+    if(kind==='yt'){if(!/^[\w-]{11}$/.test(x.id))broken();return{...base,id:x.id,start:Math.max(0,+x.start||0),auto:!!x.auto}}
+    if(!/^https?:\/\//.test(x.url))broken();return{...base,url:x.url};
+  };
+  if(!Array.isArray(o.videos)||!Array.isArray(o.reactions)||![...el.size.options].some(e=>e.value===o.size))broken();
+  return{size:o.size,bg:/^#[0-9a-f]{6}$/i.test(o.bg)?o.bg:'#000000',vol:Number.isFinite(o.vol)?Math.min(100,Math.max(0,o.vol)):80,videos:o.videos.map(x=>item(x,false)),reactions:o.reactions.map(x=>item(x,true))};
+}
+async function dataLoad(file){
+  const tell=t=>{el.dataMsg.textContent=t};
+  try{
+    let o;try{o=JSON.parse(await file.text())}catch{throw new Error('このツールでセーブしたファイルではありません')}
+    const n=readData(o);
+    if(st.videos.length+st.reactions.length&&!el.dataLoad.ownerDocument.defaultView.confirm('今の一覧は、ロードした内容に置き換わります。'+(n.size!==st.size?'サイズも '+st.size+' から '+n.size+' に変わるので、OBS の切り取りの直しが必要です。':'')+'よろしいですか？')){tell('ロードをやめました。');return}
+    await stop();locals().forEach(forget);
+    st={...n,locked:n.videos.length+n.reactions.length>0};save();say();await reopen(locals(),false);
+    const m=locals().filter(x=>missing.has(x.id)).length,p=locals().filter(x=>!opened.has(x.id)).length-m;
+    tell('ロードしました。'+(p?'「前回のファイルを使う」を押すと、この PC のファイルを開けます。':'')+(m?m+' 個のファイルが見つかりません。「見つからないファイルを選び直す」から選んでください。':''));
+  }catch(e){tell('ロードできませんでした: '+e.message)}
+}
+
 // ---- 画面 ----
 const dims=()=>st.size.split('×').map(Number);
 function render(){
@@ -241,10 +296,11 @@ function render(){
     d.append(b);
     if(it!==CRACKER){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',it.name+'を削除');x.onclick=async()=>{if(cur?.item===it||isLocal(it)&&rxOn)await stop();const a=num?st.videos:st.reactions;a.splice(a.indexOf(it),1);forget(it);save();render()};d.append(x)}
     return d}));
-  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(x=>!isLocal(x)),play,true);el.allow.hidden=![...st.videos,...st.reactions].some(x=>isLocal(x)&&!opened.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
+  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(x=>!isLocal(x)),play,true);el.allow.hidden=!locals().some(x=>!opened.has(x.id)&&!missing.has(x.id));el.relink.hidden=!locals().some(x=>missing.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
   preload();st.reactions.forEach(r=>{if(r.kind==='image'&&!isLocal(r))blobOf(r.url)});if(st.videos.some(x=>x.kind==='yt'))ytInit().catch(e=>say(e.message));
 }
-el.pickV.onclick=()=>addLocal(false);el.pickR.onclick=()=>addLocal(true);el.allow.onclick=()=>{say();reopen([...st.videos,...st.reactions],true)};
+el.pickV.onclick=()=>addLocal(false);el.pickR.onclick=()=>addLocal(true);el.allow.onclick=()=>{say();reopen(locals(),true)};el.relink.onclick=async()=>relink(await pick(true));
+el.dataSave.onclick=dataSave;el.dataLoad.onclick=()=>el.dataFile.click();el.dataFile.onchange=()=>{const f=el.dataFile.files[0];el.dataFile.value='';if(f)dataLoad(f)};
 el.addV.onclick=()=>add(false);el.addR.onclick=()=>add(true);el.stop.onclick=stop;
 el.size.onchange=()=>{if(!st.locked){st.size=el.size.value;save()}render()};
 el.bg.oninput=()=>{st.bg=el.bg.value;el.stage.style.background=st.bg;save()};
@@ -259,5 +315,5 @@ el.pop.onclick=async()=>{
   w.document.head.append(document.querySelector('style').cloneNode(true));w.document.title=document.title;w.document.body.append(el.panel);el.home.hidden=true;w.addEventListener('keydown',keys);el.pop.textContent='元に戻す';
   w.addEventListener('pagehide',()=>{el.main.append(el.panel);el.home.hidden=false;el.pop.textContent='小窓に移す'});
 };
-render();reopen([...st.videos,...st.reactions],false);
+render();reopen(locals(),false);
 </script></body></html>
