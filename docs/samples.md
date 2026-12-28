@@ -1,6 +1,10 @@
 # 見本の画像の出典
 
-「見本の画像を付ける」で使う絵は、[クリーブランド美術館](https://www.clevelandart.org/open-access)が CC0（パブリックドメイン）で公開している作品の画像です。中央を切り抜いて縮小し、`samples.js` に入れてあります。
+「見本の画像を付ける」で使う絵の一覧です。
+
+- 出典: [クリーブランド美術館](https://www.clevelandart.org/open-access)が CC0（パブリックドメイン）で公開している作品の画像
+- 加工: 中央を切り抜いて縮小し、`samples.js` に入れてある
+- 付ける順: 表の順番のとおり。33 番目以降の人には、1 番目から同じ順に、左右を反転して付ける
 
 | 順番 | 作品 | 作者 | 年代 |
 |---|---|---|---|
@@ -36,5 +40,3 @@
 | 30 | [Two Poplars in the Alpilles near Saint-Rémy](https://clevelandart.org/art/1958.32) | Vincent van Gogh (Dutch, 1853–1890) | 1889 |
 | 31 | [Eight Views of Kanazawa at Night](https://clevelandart.org/art/1924.967) | Utagawa Hiroshige (Japanese, 1797–1858) | 1857 |
 | 32 | [View of Schroon Mountain, Essex County, New York, After a Storm](https://clevelandart.org/art/1917.1335) | Thomas Cole (American, born England, 1801–1848) | 1838 |
-
-33 番目以降の人には、1 番目から同じ順に、左右を反転して付けます。
