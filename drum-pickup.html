@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ドラム抽選 - Komonos</title>
+<title>ドラムピックアップ - Komonos</title>
 <!-- X などでリンクを貼ったときのカード。画像は絶対 URL でないと読まれないので、公開先を変えたら直す -->
-<meta name="description" content="ドラムを回して、当たった 1 つを画面いっぱいに出すブラウザツール。">
+<meta name="description" content="ドラムを回して、1 つをピックアップし、画面いっぱいに出すブラウザツール。">
 <meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="ドラム抽選 - Komonos">
-<meta property="og:description" content="ドラムを回して、当たった 1 つを画面いっぱいに出すブラウザツール。">
-<meta property="og:url" content="https://dice3d6.github.io/komonos/drum-draw.html">
+<meta property="og:title" content="ドラムピックアップ - Komonos">
+<meta property="og:description" content="ドラムを回して、1 つをピックアップし、画面いっぱいに出すブラウザツール。">
+<meta property="og:url" content="https://dice3d6.github.io/komonos/drum-pickup.html">
 <meta property="og:image" content="https://dice3d6.github.io/komonos/docs/images/ogp.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="トーナメントとグループの、抽選途中の画面">
 <meta name="twitter:card" content="summary_large_image">
@@ -32,7 +32,7 @@ textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 
 <main id="stage"><canvas id="c"></canvas><button id="open" class="sub" data-en="Control panel" hidden>操作パネル</button></main>
 <aside id="panel" aria-label="操作パネル" data-en-label="Control panel">
 <div id="head"><div class="bar"><button id="hide" class="sub" data-en="Hide (P)">隠す（P）</button><button id="full" class="sub" data-en="Full screen">全画面</button><button id="lang" class="sub"></button></div><div id="msg" role="status"></div></div>
-<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Drum Draw">ドラム抽選</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><div class="bar" style="margin-top:8px"><label title="外さないときは、同じ項目が続けて当たることがあります" data-en-title="If off, the same item can come up again"><input type="checkbox" id="takeOut" autocomplete="off"> <span data-en="Remove drawn items">引いた項目を外す</span></label><button id="back" class="sub" data-en="Put everything back" hidden>全部を戻す</button></div><p class="note" data-en="The space bar also spins it. Click the enlarged item to close it.">スペースキーでも回せます。大きく出た当たりは、クリックで閉じます。</p></section>
+<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Drum Pickup">ドラムピックアップ</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><div class="bar" style="margin-top:8px"><label title="外さないときは、同じ項目が続けて当たることがあります" data-en-title="If off, the same item can come up again"><input type="checkbox" id="takeOut" autocomplete="off"> <span data-en="Remove picked items">出た項目を外す</span></label><button id="back" class="sub" data-en="Put everything back" hidden>全部を戻す</button></div><p class="note" data-en="The space bar also spins it. Click the enlarged item to close it.">スペースキーでも回せます。大きく出た項目は、クリックで閉じます。</p></section>
 <section><h2 data-en="Drum">ドラム</h2>
 <div class="bar"><label><span data-en="Direction">向き</span> <select id="dir" autocomplete="off"><option value="slide" data-en="Slides sideways">横に流れる</option><option value="roll" data-en="Rolls vertically">縦に流れる</option></select></label></div>
 <div class="bar"><label title="項目が足りないときは、自動で減ります" data-en-title="Reduced automatically when there are not enough items"><span data-en="Lanes">本数</span> <select id="lanes" autocomplete="off"><option>1</option><option selected>3</option><option>5</option></select></label>
@@ -52,11 +52,11 @@ textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 
 const query=new URLSearchParams(location.search),english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(query.get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
 const J=(ja,en)=>english?en:ja,$=id=>document.getElementById(id),say=t=>{$('msg').textContent=t};
 document.documentElement.lang=J('ja','en');
-if(english){document.title='Drum Draw - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);for(const e of document.querySelectorAll('[data-en-title]'))e.title=e.dataset.enTitle}
+if(english){document.title='Drum Pickup - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);for(const e of document.querySelectorAll('[data-en-title]'))e.title=e.dataset.enTitle}
 $('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
 $('lang').onclick=()=>{save();const v=J('en','ja'),u=new URL(location);u.searchParams.delete('lang');try{localStorage.setItem('tournament-lang',v)}catch{u.searchParams.set('lang',v)}u.search=u.search.replace('sample=','sample');location.href=u};
 if(query.has('lang'))$('home').href='index.html?lang='+J('ja','en');
-if(!window.createDrum){say(J('drum.js を読み込めませんでした。drum-draw.html と同じ場所に置いてください','Could not load drum.js. Put it in the same folder as drum-draw.html'));throw new Error('drum.js')}
+if(!window.createDrum){say(J('drum.js を読み込めませんでした。drum-pickup.html と同じ場所に置いてください','Could not load drum.js. Put it in the same folder as drum-pickup.html'));throw new Error('drum.js')}
 
 const W=1200,H=620,VIEW=520,MAXN=512,FONT='px "Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif';   // VIEW: drum.js の寸法が前提にしている舞台の高さ
 const cv=$('c'),cx=cv.getContext('2d'),at={x:600,y:112,w:250,ih:66},C={};
@@ -277,15 +277,15 @@ How I feel right now, in one word`).trim().split('\n');
 const P0=J('項目','Item '),pics=new Map();   // 名前 → 画像 {src, full}
 const lines=()=>$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,MAXN);
 const sampleNames=n=>Array.from({length:n},(_,i)=>TOPICS[i]||P0+(i+1)),addName=a=>{const t=TOPICS[a.length];a.push(t&&!a.includes(t)?t:P0+(a.length+1))};
-let drum,win=null,go=false,clock=0,out=[];   // win: 当たって大きく出ている人 {b, t}、go: シャッフルが終わったら回す、out: 当たってドラムから外した人
-// 今出ている当たりの人は、次に回すときに外す（それまでに設定を変えれば、変えた方に従う）
+let drum,win=null,go=false,clock=0,out=[];   // win: 大きく出ている項目 {b, t}、go: シャッフルが終わったら回す、out: ドラムから外した項目
+// 今出ている項目は、次に回すときに外す（それまでに設定を変えれば、変えた方に従う）
 const taking=()=>!!win&&$('takeOut').checked,remain=()=>drum.list.length-(taking()?1:0);
-const stateText=()=>out.length||taking()?remain()?J(`残り ${remain()} 個`,`${remain()} left`):J('全部引き終わりました。「全部を戻す」で、もう一度回せます','Everything has been drawn. Press “Put everything back” to spin again'):J(remain()+' 個',remain()+' items');
+const stateText=()=>out.length||taking()?remain()?J(`残り ${remain()} 個`,`${remain()} left`):J('すべて出ました。「全部を戻す」で、もう一度回せます','Everything has been picked. Press “Put everything back” to spin again'):J(remain()+' 個',remain()+' items');
 function putBack(){const n=drum.list.length;drum.pos=n?((drum.pos%n)+n)%n:0;drum.list.push(...out);out=[]}
 function rebuild(){
   let a=lines();while(a.length<2)addName(a);
   $('num').value=a.length;$('clearPics').hidden=!a.some(n=>pics.has(n));
-  at.ih=a.some(n=>pics.has(n))?108:66;const gone=[...out,...taking()?[win.b]:[]].map(b=>b.name);win=null;go=false;out=[];   // 名簿を直しても、外した人は外したままにする
+  at.ih=a.some(n=>pics.has(n))?108:66;const gone=[...out,...taking()?[win.b]:[]].map(b=>b.name);win=null;go=false;out=[];   // 項目を書き直しても、外したものは外したままにする
   drum=kit.make(a.map((name,i)=>({name,pic:pics.get(name),col:`hsl(${Math.round(i*137.5)%360} 52% 40%)`})));
   for(const n of gone){const i=drum.list.findIndex(b=>b.name===n);if(i>=0)out.push(...drum.list.splice(i,1))}
   say(stateText())}
@@ -310,12 +310,12 @@ async function addSamples(){
     loading=false;rebuild()
   }catch{loading=false;say(J('見本の画像を読み込めませんでした。samples.js が同じ場所にあるか確かめてください','Could not load the sample images. Check that samples.js is in the same folder'))}}
 
-/* ---- 抽選の進行 ---- */
+/* ---- ピックアップの進行 ---- */
 const WAIT=.35,GROW=.6,SHUT=.25;let loading=false;   // 止まった所を少し見せてから、大きくする
 const busy=()=>loading||go||drum.st==='spin'||!!win&&win.t<WAIT+GROW;
-// 当たりの表示を終える。外す設定なら、ここでドラムから外す
+// 大きな表示を終える。外す設定なら、ここでドラムから外す
 function clearWin(){if(taking()){out.push(win.b);kit.drop(drum)}win=null;drum.pick=null}
-// 大きく出ている当たりを、コマの大きさに戻してから消す
+// 大きく出ている項目を、コマの大きさに戻してから消す
 function closeWin(){if(win&&!busy())win.shut??=0}
 function start(){
   if(busy()||!remain())return;wake();clearWin();
@@ -324,10 +324,10 @@ function start(){
 function step(dt){
   clock+=dt;kit.lanes(drum,dt,false);
   kit.idle(drum,dt,clock,$('mixAuto').checked&&!go&&!win&&drum.st==='idle'&&drum.list.length>1);
-  if(go&&drum.st==='idle'){go=false;kit.spin(drum,Math.floor(rnd()*drum.list.length),false)}   // 当たる確率は全員同じ
+  if(go&&drum.st==='idle'){go=false;kit.spin(drum,Math.floor(rnd()*drum.list.length),false)}   // 出る確率はどれも同じ
   const b=kit.step(drum,dt,clock);if(b)win={b,t:0};
   if(win?.shut!=null&&(win.shut+=dt)>=SHUT)clearWin();
-  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT)say(J('当たり： ','Drawn: ')+win.b.name+(taking()?J('。','. ')+stateText():''))}}
+  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT)say(J('ピックアップ： ','Picked: ')+win.b.name+(taking()?J('。','. ')+stateText():''))}}
 
 /* ---- 描画 ---- */
 const E=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
@@ -338,7 +338,7 @@ function draw(){
   const z=kit.zoom(VIEW),cy=H/2;
   cx.save();cx.translate(W/2,cy);cx.scale(z,z);cx.translate(-at.x,-at.y);kit.draw(cx,drum,C,clock);cx.restore();
   if(win)drawWin(z,cy,w,h)}
-// 当たったコマが、その場から画面いっぱいに広がる。画像は縦横比を変えず、切り取らない
+// 出たコマが、その場から画面いっぱいに広がる。画像は縦横比を変えず、切り取らない
 function drawWin(z,cy,w,h){
   const b=win.b,q=kit.cell(),o=E((win.t-WAIT)/GROW)*(1-E((win.shut||0)/SHUT)),mid=(p,v)=>p+(v-p)*o,X=W/2,p=b.pic;
   cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=.94*o;cx.fillStyle=C.bg;cx.fillRect(0,0,w,h);cx.restore();
@@ -348,7 +348,7 @@ function drawWin(z,cy,w,h){
     const t=kit.layout(cx,b.name,1120,78,50);cx.globalAlpha=o;cx.fillStyle=C.fg;kit.write(cx,t,t.size,X,H-46);cx.globalAlpha=1}
   else{const t=kit.label(cx,b),to=Math.min(big.h*.41,100*(big.w-90)/t.wide,(big.h-40)/t.lines.length/kit.LINE);cx.fillStyle='#fff';kit.write(cx,t,mid(t.size*z,to),X,Y)}}   // 折り返す位置は、コマのときと同じ
 
-/* ---- 設定の記憶。見本の画像を試すページ（?sample）の内容は、別に記憶する ---- */
+/* ---- 設定の記憶（キーは、旧名 drum-draw のままにして既存の記憶を読む）。見本の画像を試すページ（?sample）の内容は、別に記憶する ---- */
 const SAMPLE=query.has('sample'),SET=(SAMPLE?'sample-':'')+'drum-draw-set',KEEP=['takeOut','dir','lanes','line','roll','ratio','ratioW','ratioH','mixEach','mixAuto','speed','snd','bg','fg'];
 const val=(k,v)=>{const e=$(k),c=e.type==='checkbox';if(v===undefined)return c?e.checked:e.value;if(c){e.checked=!!v;return}const old=e.value;e.value=v;if(e.value===''||e.type==='number'&&!(+v>0))e.value=old},FIRST=Object.fromEntries(KEEP.map(k=>[k,val(k)]));
 function save(){try{const a=lines();localStorage.setItem(SET,JSON.stringify({...Object.fromEntries(KEEP.map(k=>[k,val(k)])),count:a.length,names:a.join('\n')===sampleNames(a.length).join('\n')?null:a}))}catch{}}   // 初めのお題のままなら数だけを残し、言語を変えても合うようにする

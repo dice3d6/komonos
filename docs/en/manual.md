@@ -2,11 +2,11 @@
 
 [日本語](../manual.md)
 
-How to use “Tournament Draw”, “Group Box Draw” and “Drum Draw”.
+How to use “Tournament Draw”, “Group Box Draw” and “Drum Pickup”.
 
 - **Tournament Draw** — Draws a knockout tournament for 2 to 512 players and records the results
 - **Group Box Draw** — Splits players into groups ([Group Box Draw](#group-box-draw))
-- **Drum Draw** — Spins the drum to pick one item ([Drum Draw](#drum-draw))
+- **Drum Pickup** — Spins the drum to pick one item ([Drum Pickup](#drum-pickup))
 
 - Just open it in a browser (to get the files, see [Getting started](install.md))
 - Choose one on the contents page (`index.html`) and press “Open”. “← Contents” in the control panel takes you back
@@ -358,24 +358,24 @@ When the podium appears:
 - **Videos and screenshots** — For the open stage. A stage that only merged groups has no draw, so screenshots only
 - **＊ and redraws** — Only those of the open stage
 
-## Drum Draw
+## Drum Pickup
 
-A draw with just the drum. The item drawn fills the whole screen. It starts with 100 conversation topics.
+Spins the drum to pick one item and shows it across the whole screen. It starts with 100 conversation topics.
 
 1. Press “Spin the drum” or the space bar
 2. Click the screen or press Esc to close the enlarged item. You can also just spin again
 
-![The Drum Draw screen](images/drum_draw.jpg)
+![The Drum Pickup screen](images/drum_pickup.jpg)
 
 - Rewrite the contents under “Items” (one per line, 2 to 512). Topics, names, anything works
 - Long text wraps between words
 - By default every spin picks from all items, so the same one can come up again
-- With “Remove drawn items” on, an item leaves the drum when you close the result or spin again
+- With “Remove picked items” on, an item leaves the drum when you close the result or spin again
   - “Put everything back”, turning the setting off, or reopening the page returns them
 - There is no list of past results, no video export and no saving to a file
 - An image goes to the item with the same name as its file; if there is none, an item is added
 - Direction, lanes, items shown, frame ratio and shuffling work as in Tournament Draw
-- Items and settings are remembered separately from the other draws. Images are not remembered
+- Items and settings are remembered separately from Tournament Draw and Group Box Draw. Images are not remembered
 - Press P to hide the control panel
 
 ## Matchup overview
@@ -590,6 +590,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Drum Draw needs `drum-draw.html` and `drum.js`. Everything works without the internet, including video export
+- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Drum Pickup needs `drum-pickup.html` and `drum.js`. Everything works without the internet, including video export
 - To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported
