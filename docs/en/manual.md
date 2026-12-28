@@ -368,7 +368,9 @@ A draw with just the drum. The winner fills the whole screen.
 
 ![The Drum Draw screen](images/drum_draw.jpg)
 
-- Every spin picks from everyone, so the same player can win again
+- By default every spin picks from everyone, so the same player can win again
+- With “Remove winners from the drum” on, a winner leaves the drum at the next spin
+  - “Put everyone back”, turning the setting off, or reopening the page returns everyone
 - There is no list of past winners, no video export and no saving to a file
 - An image goes to the player with the same name as its file; if there is none, a player is added
 - Direction, lanes, players shown, frame ratio and shuffling work as in Tournament Draw

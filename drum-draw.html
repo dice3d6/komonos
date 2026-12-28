@@ -32,7 +32,7 @@ textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 
 <main id="stage"><canvas id="c"></canvas><button id="open" class="sub" data-en="Control panel" hidden>操作パネル</button></main>
 <aside id="panel" aria-label="操作パネル" data-en-label="Control panel">
 <div id="head"><div class="bar"><button id="hide" class="sub" data-en="Hide (P)">隠す（P）</button><button id="full" class="sub" data-en="Full screen">全画面</button><button id="lang" class="sub"></button></div><div id="msg" role="status"></div></div>
-<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Drum Draw">ドラム抽選</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><p class="note" data-en="The space bar also spins it. Every spin picks from everyone, so the same player can win again.">スペースキーでも回せます。毎回、全員から選びます（同じ人が続けて当たることがあります）。</p></section>
+<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Drum Draw">ドラム抽選</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><div class="bar" style="margin-top:8px"><label title="外さないときは、同じ人が続けて当たることがあります" data-en-title="If off, the same player can win again"><input type="checkbox" id="takeOut" autocomplete="off"> <span data-en="Remove winners from the drum">当たった人を外す</span></label><button id="back" class="sub" data-en="Put everyone back" hidden>全員を戻す</button></div><p class="note" data-en="The space bar also spins it.">スペースキーでも回せます。</p></section>
 <section><h2 data-en="Drum">ドラム</h2>
 <div class="bar"><label><span data-en="Direction">向き</span> <select id="dir" autocomplete="off"><option value="slide" data-en="Slides sideways">横に流れる</option><option value="roll" data-en="Rolls vertically">縦に流れる</option></select></label></div>
 <div class="bar"><label title="人数が足りないときは、自動で減ります" data-en-title="Reduced automatically when there are not enough players"><span data-en="Lanes">本数</span> <select id="lanes" autocomplete="off"><option>1</option><option selected>3</option><option>5</option></select></label>
@@ -75,13 +75,18 @@ function snd(){   // ドラムの目盛りの音だけ
 const P0=J('参加者','Player '),pics=new Map();   // 名前 → 画像 {src, full}
 const lines=()=>$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,MAXN);
 const sampleNames=n=>Array.from({length:n},(_,i)=>P0+(i+1));
-let drum,win=null,go=false,clock=0;   // win: 当たって大きく出ている人 {b, t}、go: シャッフルが終わったら回す
+let drum,win=null,go=false,clock=0,out=[];   // win: 当たって大きく出ている人 {b, t}、go: シャッフルが終わったら回す、out: 当たってドラムから外した人
+// 今出ている当たりの人は、次に回すときに外す（それまでに設定を変えれば、変えた方に従う）
+const taking=()=>!!win&&$('takeOut').checked,remain=()=>drum.list.length-(taking()?1:0);
+const stateText=()=>out.length||taking()?remain()?J(`残り ${remain()} 人`,`${remain()} left`):J('全員が当たりました。「全員を戻す」で、もう一度回せます','Everyone has won. Press “Put everyone back” to spin again'):J(remain()+' 人',remain()+' players');
+function putBack(){const n=drum.list.length;drum.pos=n?((drum.pos%n)+n)%n:0;drum.list.push(...out);out=[]}
 function rebuild(){
   let a=lines();while(a.length<2)a.push(P0+(a.length+1));
   $('num').value=a.length;$('clearPics').hidden=!a.some(n=>pics.has(n));
-  at.ih=a.some(n=>pics.has(n))?108:66;win=null;go=false;
+  at.ih=a.some(n=>pics.has(n))?108:66;const gone=[...out,...taking()?[win.b]:[]].map(b=>b.name);win=null;go=false;out=[];   // 名簿を直しても、外した人は外したままにする
   drum=kit.make(a.map((name,i)=>({name,pic:pics.get(name),col:`hsl(${Math.round(i*137.5)%360} 52% 40%)`})));
-  say(J(a.length+' 人',a.length+' players'))}
+  for(const n of gone){const i=drum.list.findIndex(b=>b.name===n);if(i>=0)out.push(...drum.list.splice(i,1))}
+  say(stateText())}
 const makePic=src=>{const k=Math.min(1,640/Math.max(src.width,src.height)),full=document.createElement('canvas');full.width=Math.max(1,src.width*k);full.height=Math.max(1,src.height*k);const g=full.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,full.width,full.height);return{src,full}};
 async function addFiles(files){
   files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length||busy())return;
@@ -107,15 +112,15 @@ async function addSamples(){
 const WAIT=.35,GROW=.6;let loading=false;   // 止まった所を少し見せてから、大きくする
 const busy=()=>loading||go||drum.st==='spin'||!!win&&win.t<WAIT+GROW;
 function start(){
-  if(busy())return;wake();win=null;drum.pick=null;   // 当たった人もドラムに戻し、毎回全員から選ぶ
-  go=true;if($('mixEach').checked)kit.mix(drum);else if(drum.st!=='idle')drum.st='idle';
+  if(busy()||!remain())return;wake();if(taking()){out.push(win.b);kit.drop(drum)}win=null;drum.pick=null;
+  go=true;if($('mixEach').checked&&drum.list.length>1)kit.mix(drum);else if(drum.st!=='idle')drum.st='idle';
   say(J('回しています','Spinning'))}
 function step(dt){
   clock+=dt;kit.lanes(drum,dt,false);
-  kit.idle(drum,dt,clock,$('mixAuto').checked&&!go&&!win&&drum.st==='idle');
+  kit.idle(drum,dt,clock,$('mixAuto').checked&&!go&&!win&&drum.st==='idle'&&drum.list.length>1);
   if(go&&drum.st==='idle'){go=false;kit.spin(drum,Math.floor(rnd()*drum.list.length),false)}   // 当たる確率は全員同じ
   const b=kit.step(drum,dt,clock);if(b)win={b,t:0};
-  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT)say(J('当たり： ','Winner: ')+win.b.name)}}
+  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT)say(J('当たり： ','Winner: ')+win.b.name+(taking()?J('。','. ')+stateText():''))}}
 
 /* ---- 描画 ---- */
 const E=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
@@ -137,10 +142,11 @@ function drawWin(z,cy,w,h){
   else{const t=kit.label(cx,b),to=Math.min(big.h*.41,100*(big.w-90)/t.wide,(big.h-40)/t.lines.length/kit.LINE);cx.fillStyle='#fff';kit.write(cx,t,mid(t.size*z,to),X,Y)}}   // 折り返す位置は、コマのときと同じ
 
 /* ---- 設定の記憶。見本の画像を試すページ（?sample）の内容は、別に記憶する ---- */
-const SAMPLE=query.has('sample'),SET=(SAMPLE?'sample-':'')+'drum-draw-set',KEEP=['dir','lanes','line','roll','ratio','ratioW','ratioH','mixEach','mixAuto','speed','snd','bg','fg'];
+const SAMPLE=query.has('sample'),SET=(SAMPLE?'sample-':'')+'drum-draw-set',KEEP=['takeOut','dir','lanes','line','roll','ratio','ratioW','ratioH','mixEach','mixAuto','speed','snd','bg','fg'];
 const val=(k,v)=>{const e=$(k),c=e.type==='checkbox';if(v===undefined)return c?e.checked:e.value;if(c){e.checked=!!v;return}const old=e.value;e.value=v;if(e.value===''||e.type==='number'&&!(+v>0))e.value=old},FIRST=Object.fromEntries(KEEP.map(k=>[k,val(k)]));
 function save(){try{const a=lines();localStorage.setItem(SET,JSON.stringify({...Object.fromEntries(KEEP.map(k=>[k,val(k)])),n:a.length,names:a.join('\n')===sampleNames(a.length).join('\n')?null:a}))}catch{}}   // 見本の名前のままなら人数だけを残し、言語を変えても合うようにする
 function show(){
+  if(!$('takeOut').checked&&out.length){putBack();if(!win)say(stateText())}
   const mixc=(a,b,t)=>'#'+[1,3,5].map(i=>{const p=parseInt(a.slice(i,i+2),16),q=parseInt(b.slice(i,i+2),16);return Math.round(p+(q-p)*t).toString(16).padStart(2,'0')}).join('');
   Object.assign(C,{bg:$('bg').value,fg:$('fg').value,gold:'#d9a441'});C.frame=mixc(C.bg,C.fg,.35);$('stage').style.background=C.bg;
   $('lineL').hidden=!kit.slide();$('rollL').hidden=kit.slide();$('ratioFree').hidden=$('ratio').value!=='free'}
@@ -151,7 +157,8 @@ show();rebuild();
 
 /* ---- 操作 ---- */
 for(const k of KEEP)$(k).addEventListener('input',()=>{show();save()});
-$('start').onclick=start;$('shuf').onclick=()=>{if(!busy()&&!win&&drum.st==='idle')kit.mix(drum)};
+$('start').onclick=start;$('shuf').onclick=()=>{if(!busy()&&!win&&drum.st==='idle'&&drum.list.length>1)kit.mix(drum)};
+$('back').onclick=()=>{if(busy())return;win=null;drum.pick=null;putBack();say(stateText())};
 $('names').onchange=()=>{rebuild();save()};
 $('num').onchange=()=>{const n=Math.max(2,Math.min(MAXN,Math.floor(+$('num').value)||2)),a=lines().slice(0,n);while(a.length<n)a.push(P0+(a.length+1));$('names').value=a.join('\n');rebuild();save()};
 $('add').onclick=()=>$('file').click();$('file').onchange=()=>{const f=[...$('file').files];$('file').value='';addFiles(f)};
@@ -167,6 +174,6 @@ addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');addFiles(e.dataTransfer.files)});
 let last=0;
 function loop(t){const dt=Math.min(.033,Math.max(0,(t-last)/1000))*$('speed').value;last=t;step(dt);draw();
-  $('start').disabled=busy();$('who').disabled=busy();$('shuf').disabled=busy()||!!win||drum.st!=='idle'||$('mixAuto').checked;requestAnimationFrame(loop)}
+  $('start').disabled=busy()||!remain();$('back').hidden=!out.length&&!taking();$('back').disabled=$('takeOut').disabled=$('setReset').disabled=busy();$('who').disabled=busy();$('shuf').disabled=busy()||!!win||drum.st!=='idle'||drum.list.length<2||$('mixAuto').checked;requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
