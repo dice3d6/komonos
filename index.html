@@ -699,7 +699,7 @@ function hubButtons(){
   if(home)$('start').hidden=$('skip').hidden=$('redo').hidden=true;$('hubBack').hidden=home;$('hubSkip').hidden=!home||hub.recs.every((q,j)=>q.draws.length===hub.sizes[j]);
   const j=hubTo();$('hubNext').hidden=j==null;$('hubNext').textContent=j==='top'?'決勝トーナメントへ':home?letters(j)+' ブロックを開く':'次: '+letters(j)+' ブロックへ';$('hubNext').className=home||phase==='end'?'':'sub'}
 function buttons(){
-  if(busy)return;const play=phase==='play'||phase==='end';for(const e of[$('start'),$('skip'),...$('panel').querySelectorAll('.dr')])e.hidden=play;$('auto').hidden=$('undo').hidden=!play||!!view;$('modeBar').hidden=!play;$('viewBar').hidden=$('ctl').hidden=!play||!view;$('mPlay').className=view?'sub':'on';$('mView').className=view?'on':'sub';$('mView').disabled=M<1;$('mvPrev').disabled=$('mvMake').disabled=!play;$('mvUnitL').hidden=$('mvKind').value!=='tour';$('mvUnit').value=unitNow;$('mvShapeL').hidden=$('mvKind').value!=='tour'||unitNow<4;$('mvShape').value=shapeNow;$('mvModeL').hidden=!['all','draw'].includes($('mvKind').value);$('mvMode').value=$('mode').value;$('contL').hidden=play||$('mode').value==='rain';
+  if(busy)return;const play=phase==='play'||phase==='end';for(const e of[$('start'),$('skip'),...$('panel').querySelectorAll('.dr')])e.hidden=play;$('auto').hidden=$('undo').hidden=!play||!!view;$('modeBar').hidden=!play;$('viewBar').hidden=$('ctl').hidden=!play||!view;$('mPlay').className=view?'sub':'on';$('mView').className=view?'on':'sub';$('mView').disabled=M<1;$('mvPrev').disabled=$('mvMake').disabled=!play&&!(hub&&$('mvSc').value==='hub');$('mvUnitL').hidden=$('mvKind').value!=='tour';$('mvUnit').value=unitNow;$('mvShapeL').hidden=$('mvKind').value!=='tour'||unitNow<4;$('mvShape').value=shapeNow;$('mvModeL').hidden=!['all','draw'].includes($('mvKind').value);$('mvMode').value=$('mode').value;$('contL').hidden=play||$('mode').value==='rain';
   $('start').disabled=!(phase==='idle'||phase==='draw'&&wait&&!rolling());$('undo').disabled=!canUndo();$('shuf').disabled=!canMix();$('auto').disabled=phase!=='play'||!match()||!!duel;$('duelGo').hidden=!duel?.stop;$('lineL').hidden=!slide();$('rollL').hidden=slide();$('ratioFree').hidden=$('ratio').value!=='free';$('start').textContent=full()?'組み合わせを決定':'ドラムを回す';$('fixPair').hidden=phase!=='play'||!!view||hist.length>0||!!duel;$('redo').hidden=phase!=='draw'||!log.some(d=>!d.hand);$('redo').disabled=!editable();if(duel?.stop)$('start').hidden=true;hubButtons();$('skip').disabled=phase==='play'||phase==='end';
 }
 /* ---- 見るだけ: 回戦を選んで対戦を大きく並べる ---- */
@@ -843,11 +843,11 @@ function makeHub(names,sizes){
   hub={live:names.map((name,i)=>({id:i,name,pic:pics.get(name),col:pics.get(name)?.col||colorOf(i)})),sizes,recs:sizes.map(emptyRec),top:[],topWin:null,cur:null};
   enter(0);showHub();showBlocks()}
 // そのブロックのドラムに入る人。「抽選で決める」なら、ほかのブロックに決まっていない全員
-function poolOf(j){
+function poolOf(j,inOrder){   // inOrder: 大会全体の動画では A から順に決めたように見せるので、前のブロックの人だけを除く
   if($('blkWho').value==='list'){const a=hub.sizes.slice(0,j).reduce((p,q)=>p+q,0);return[...Array(hub.sizes[j]).keys()].map(i=>a+i)}
-  const used=new Set(hub.recs.flatMap((q,k)=>k===j?[]:q.draws.map(d=>d[0])));return hub.live.map(b=>b.id).filter(i=>!used.has(i))}
-function enter(j){
-  const top=j==='top',K=hub.sizes.length,T=depth(K),q=top?null:hub.recs[j],ids=top?hub.recs.map(q=>q.win):poolOf(j),at=i=>ids.indexOf(i);
+  const used=new Set(hub.recs.flatMap((q,k)=>k===j||inOrder&&k>j?[]:q.draws.map(d=>d[0])));return hub.live.map(b=>b.id).filter(i=>!used.has(i))}
+function enter(j,inOrder){
+  const top=j==='top',K=hub.sizes.length,T=depth(K),q=top?null:hub.recs[j],ids=top?hub.recs.map(q=>q.win):poolOf(j,inOrder),at=i=>ids.indexOf(i);
   const mine=k=>hub.recs[k].draws.find(d=>d[0]===hub.recs[k].win),redo=(k,d)=>hub.recs[k].again.find(a=>a[0]===d[1]&&a[1]===d[2])?.[2]||0;
   hub.cur=j;sc={off:top?0:T,T,L:T+Math.max(...hub.sizes.map(depth)),top,live:true,label:top?'決勝トーナメント':letters(j)+' ブロック'};
   reset(ids.map((i,k)=>top?{...hub.live[i],re:redo(k,mine(k))}:hub.live[i]),[top?K:hub.sizes[j]]);
@@ -872,19 +872,38 @@ function redoHere(){
   if(top){hub.top=[];hub.topWin=null}else{hub.recs[hub.cur]=emptyRec();hub.top=[];hub.topWin=null}enter(hub.cur)}
 let hubHits=[],hubOver=null;
 function drawHub(){
-  const K=hub.sizes.length,x0=18,y0=112,bw=W-36,bh=H-y0-14,g=10;let best=null;for(let c=1;c<=K;c++){const r=Math.ceil(K/c),w=(bw-g*(c-1))/c,h=(bh-g*(r-1))/r,v=Math.min(w/1.9,h,260);if(!best||v>best.v+.01)best={c,w,h:Math.min(h,w),v}}
-  const{c,w,h}=best,hit=[],box=(j,x,y,w,h,done)=>{const on=hubOver===j;cx.fillStyle=done?mixc(C.card,C.gold,.12):C.card;cx.beginPath();cx.roundRect(x,y,w,h,9);cx.fill();cx.lineWidth=on?4:done?2.5:1.5;cx.strokeStyle=on?C.gold2:done?C.gold:C.line;cx.stroke();hit.push({j,x,y,w,h})};
+  const recs=seq?seq.recs:hub.recs,tops=seq?seq.top:hub.top,topWin=seq?seq.topWin:hub.topWin,lit=seq?seq.next:hubOver,K=hub.sizes.length,x0=18,y0=112,bw=W-36,bh=H-y0-14,g=10;let best=null;for(let c=1;c<=K;c++){const r=Math.ceil(K/c),w=(bw-g*(c-1))/c,h=(bh-g*(r-1))/r,v=Math.min(w/1.9,h,260);if(!best||v>best.v+.01)best={c,w,h:Math.min(h,w),v}}
+  const{c,w,h}=best,hit=[],box=(j,x,y,w,h,done)=>{const on=lit===j;cx.fillStyle=done?mixc(C.card,C.gold,.12):C.card;cx.beginPath();cx.roundRect(x,y,w,h,9);cx.fill();cx.lineWidth=on?4:done?2.5:1.5;cx.strokeStyle=on?C.gold2:done?C.gold:C.line;cx.stroke();hit.push({j,x,y,w,h})};
   text('ブロック一覧',400,38,32,C.fg);text(`${hub.live.length} 人・${K} ブロック`,400,76,18,C.mut);
-  const won=hub.recs.filter(q=>q.win!=null).length,champion=hub.topWin!=null?hub.live[hub.topWin]:null;box('top',620,14,W-638,82,champion);
-  text('決勝トーナメント',810,40,26,won===K?C.gold:C.mut);text(champion?'':won<K?`勝者が決まったブロック ${won} / ${K}`:hub.top.length?`対戦 ${hub.top.flat().length} / ${K-1}`:'クリックして始めます',champion?810:810,74,17,C.mut);
+  const won=recs.filter(q=>q.win!=null).length,champion=topWin!=null?hub.live[topWin]:null;box('top',620,14,W-638,82,champion);
+  text('決勝トーナメント',810,40,26,won===K?C.gold:C.mut);text(champion?'':won<K?`勝者が決まったブロック ${won} / ${K}`:tops.length?`対戦 ${tops.flat().length} / ${K-1}`:seq?'':'クリックして始めます',champion?810:810,74,17,C.mut);
   if(champion){text('優勝',810,74,17,C.gold);const b={...champion,a:0,hand:false,re:0};tile(b,1080,55,150,66,20,1);if(b.pic)text(b.name,960,55,20,C.fg,86)}
-  hub.sizes.forEach((n,j)=>{const x=x0+(j%c)*(w+g),y=y0+Math.floor(j/c)*(h+g),q=hub.recs[j],d=q.draws.length,m=q.wins.flat().length,b=q.win!=null?hub.live[q.win]:null,f=Math.max(11,Math.min(34,h*.24,w*.17)),s=Math.max(10,f*.58);box(j,x,y,w,h,b);
+  hub.sizes.forEach((n,j)=>{const x=x0+(j%c)*(w+g),y=y0+Math.floor(j/c)*(h+g),q=recs[j],d=q.draws.length,m=q.wins.flat().length,b=q.win!=null?hub.live[q.win]:null,f=Math.max(11,Math.min(34,h*.24,w*.17)),s=Math.max(10,f*.58);box(j,x,y,w,h,b);
     cx.textAlign='left';text(letters(j),x+f*.45,y+f*.8,f,C.gold);cx.textAlign='right';text(n+' 人',x+w-f*.45,y+f*.8,s,C.mut);cx.textAlign='center';
     if(b){const v={...b,a:0,hand:false,re:0},th=h-f*1.6-(b.pic?s*1.7:s*.8);tile(v,x+w/2,y+f*1.45+th/2,w*.84,th,12,1);if(b.pic)text(b.name,x+w/2,y+h-s*.95,s,C.fg,w*.92)}
     else{text(!d?'抽選前':d<n?`抽選 ${d} / ${n}`:m?`対戦 ${m} / ${n-1}`:'組み合わせ決定',x+w/2,y+h*.6,Math.min(24,s*1.15),d?C.fg:C.mut,w*.9);
       const k=(d/n+m/(n-1))/2,bx=x+w*.1,by=y+h-Math.max(8,h*.13),bb=w*.8;cx.fillStyle=C.line;cx.beginPath();cx.roundRect(bx,by,bb,5,2.5);cx.fill();if(k){cx.fillStyle=C.gold;cx.beginPath();cx.roundRect(bx,by,Math.max(5,bb*k),5,2.5);cx.fill()}}});
-  if(cx===main)hubHits=hit}
+  if(seq&&seq.t<.25)backdrop(1-seq.t/.25);if(cx===main)hubHits=hit}
 const hubAt=e=>{if(phase!=='hub'||busy)return null;const q=pos(e);return hubHits.find(h=>q.x>=h.x&&q.x<=h.x+h.w&&q.y>=h.y&&q.y<=h.y+h.h)?.j??null};
+
+/* ---- 大会全体の再演: 一覧 → A ブロック → 一覧 → B ブロック … → 決勝 → 一覧 の順につなげる ---- */
+let seq=null;
+const doneBlocks=()=>hub.recs.map((q,j)=>j).filter(j=>hub.recs[j].draws.length===hub.sizes[j]);
+function runStart(kind,block){
+  if(block!=='hub'){repStart(kind,block);return}
+  commit();const keep={g:grab(),cur:hub.cur},list=[];for(const j of doneBlocks())list.push(null,j);if(kind!=='draw'&&allWon())list.push(null,'top');list.push(null);
+  // 一覧に出す記録。まだ再生していないブロックは、抽選から見せるなら空、そうでなければ組み合わせだけにする
+  const bare=q=>({...q,wins:[],win:null});seq={kind,keep,list,k:-1,t:0,next:null,top:[],topWin:null,recs:hub.recs.map(q=>kind==='all'||kind==='draw'?emptyRec():bare(q)),bare};seqNext()}
+// 次の場面へ。最後まで終わっていたら false
+function seqNext(){
+  if(rep){const j=seq.list[seq.k];repEnd();if(j==='top'){seq.top=hub.top;seq.topWin=hub.topWin}else seq.recs[j]=seq.kind==='draw'?seq.bare(hub.recs[j]):hub.recs[j]}
+  if(++seq.k>=seq.list.length)return false;seq.t=0;const j=seq.list[seq.k];
+  if(j==null){seq.next=seq.list[seq.k+1]??null;sc=null;view=null;duel=null;track=banner=null;sparks=[];phase='hub';M=1;return true}
+  enter(j,true);repStart(j==='top'&&seq.kind==='all'?'win':seq.kind,null);return true}
+function runStep(dt){
+  if(!seq)return repStep(dt);if(rep){if(repStep(dt))return!seqNext();return false}
+  fxT+=dt;clock+=dt;seq.t+=dt;return seq.t>=(seq.next==null?3.5:1.6)&&!seqNext()}
+function runEnd(){if(!seq){repEnd();return}if(rep)repEnd();const q=seq.keep;seq=null;put(q.g);hub.cur=q.cur}
 
 /* ---- 再演: 記録した抽選と勝敗を同じ結果でやり直す（プレビューと動画で共用） ---- */
 const grab=()=>({duel,NX,CW,GAP,slots,L,R,YS,leafs,nodes,blocks,TT,sc,again,balls,occ,owner,flash,sparks,hist,phase,clock,dest,drum,drawn,cam,track,held,sel,wait,gap,rush,M,rest,TY,TR,banner,log,view,ih:DR.ih,num:$('num').value,msg:$('msg').textContent});
@@ -938,8 +957,8 @@ let stop=false,url=null;
 let halt=false;
 let queue=[];
 function preview(){queue=scopeOf('mvSc');if(noFinal(queue)){$('mvMsg').textContent=noFinal(queue);return}lock(true);previewNext()}
-function previewNext(){const j=queue.shift();halt=false;$('mvPause').textContent='一時停止';repStart($('mvKind').value,j);$('mvPause').hidden=false;stop=false;$('mvMsg').textContent=(sc?sc.label+'を':'')+'画面で再生中です'}
-function previewEnd(){$('mvPause').hidden=true;repEnd();if(!stop&&queue.length){previewNext();return}lock(false);$('mvMsg').textContent=stop?'止めました':'再生が終わりました'}
+function previewNext(){const j=queue.shift();halt=false;$('mvPause').textContent='一時停止';runStart($('mvKind').value,j);$('mvPause').hidden=false;stop=false;$('mvMsg').textContent=(seq?'大会全体を':sc?sc.label+'を':'')+'画面で再生中です'}
+function previewEnd(){$('mvPause').hidden=true;runEnd();if(!stop&&queue.length){previewNext();return}lock(false);$('mvMsg').textContent=stop?'止めました':'再生が終わりました'}
 async function videoCfg(width,height,framerate){if(typeof VideoEncoder==='undefined')return null;
   for(const codec of['avc1.64002A','avc1.640028','avc1.4d002A','avc1.42002A']){const c={codec,width,height,framerate,bitrate:framerate>30?12e6:8e6,latencyMode:'quality'};try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch{}}return null}
 async function audioCfg(){if(!$('snd').checked||typeof AudioEncoder==='undefined')return null;
@@ -968,37 +987,46 @@ async function makeMovie(){
       if(j==null){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(o.blob);$('mvOut').src=url;$('mvOut').hidden=false;const a=$('mvDl');a.href=url;a.download='tournament_'+kind+'.mp4';a.hidden=false}
       else addList('mv','video',o.blob,name,`tournament_${kind}_${scopeFile(j)}.mp4`)}
     allButton('mv');const sum=k=>out.reduce((p,o)=>p+k(o),0),head=out.length<js.length?`動画作りを止めました。${out.length} 本はできています`:'できました';
-    say(!out.length?'動画作りを止めました':`${head}（1920×1080 / ${$('mvFps').value} fps / ${js.length>1?out.length+' 本 / 計 ':''}${sum(o=>o.dur).toFixed(0)} 秒 / ${(sum(o=>o.blob.size)/1048576).toFixed(1)} MB${out[0].au?'':' / 音なし'}、作成 ${((performance.now()-t0)/1000).toFixed(0)} 秒）。下で確認してからダウンロードできます`);
+    const left=js[0]==='hub'?hub.sizes.length-doneBlocks().length:0;
+    say(!out.length?'動画作りを止めました':`${head}（1920×1080 / ${$('mvFps').value} fps / ${js.length>1?out.length+' 本 / 計 ':''}${sum(o=>o.dur).toFixed(0)} 秒 / ${(sum(o=>o.blob.size)/1048576).toFixed(1)} MB${out[0].au?'':' / 音なし'}、作成 ${((performance.now()-t0)/1000).toFixed(0)} 秒）。${left?`組み合わせの決まっていない ${left} ブロックは入っていません。`:''}下で確認してからダウンロードできます`);
   }catch(e){say((out.length?`${out.length} 本はできましたが、続きを`:'')+'作れませんでした： '+(e?.message||e))}
   finally{$('mvBar').hidden=true;lock(false)}
 }
+// from 秒から len 秒分の音。前の区切りで鳴り始めた音の余韻も入るように、2 秒前から作って捨てる
+const PART=15;
+async function renderPart(ev,from,len){
+  const pre=Math.min(2,from),t0=from-pre,oc=new OfflineAudioContext(2,Math.round((pre+len)*48000),48000);for(const[t,kd,v]of ev)if(t>=t0&&t<from+len)synth(oc,t-t0,kd,v);
+  const b=await oc.startRendering(),k=Math.round(pre*48000);return[0,1].map(c=>b.getChannelData(c).subarray(k))}
 // 動画を 1 本作る。止めたときは null
 async function movieOne(block,pre){
   const kind=$('mvKind').value,sp=+$('mvSpeed').value,fps=+$('mvFps').value,VW=1920,VH=1080,say=t=>$('mvMsg').textContent=pre+t,tick=()=>new Promise(r=>setTimeout(r));
   $('mvBar').hidden=false;$('mvBar').value=0;say('準備中…');let enc=null,aenc=null,err=null;
   try{
     const vc=await videoCfg(VW,VH,fps),au=await audioCfg();if(!vc)throw new Error('このブラウザは MP4 の書き出しに対応していません。Chrome か Edge で開いてください');
-    repStart(kind,block);let total=0;cap={time:0,ev:[]};while(!repStep(sp/fps)&&total<fps*1800)total++;repEnd();   // 長さを測る空回し
+    runStart(kind,block);let total=0;cap={time:0,ev:[]};const most=block==='hub'?fps>30?15:30:30;while(!runStep(sp/fps)&&total<fps*60*most&&!stop)if(++total%3000===0)await tick();runEnd();if(stop)return null;
+    if(block==='hub'&&total>=fps*60*most)throw new Error(`${most} 分を超えるため、1 本にできません。「抽選の見せ方」をさみだれにする、「速さ」を上げる、${fps>30?'「なめらかさ」を 30 fps にする（30 分まで作れます）、':''}「内容」を絞る、のどれかを試してください`);   // 長さを測る空回し
     const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),fastStart:'in-memory',firstTimestampBehavior:'offset',video:{codec:'avc',width:VW,height:VH,frameRate:fps},...(au?{audio:{codec:au.mux,sampleRate:48000,numberOfChannels:2}}:{})});
     enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>err=e});enc.configure(vc);
     const c=document.createElement('canvas');c.width=VW;c.height=VH;const g=c.getContext('2d',{alpha:false}),k=VH/H;
-    repStart(kind,block);cap={time:0,ev:[]};lastTick=0;let i=0,done=false;
+    runStart(kind,block);cap={time:0,ev:[]};lastTick=0;let i=0,done=false;
     while(!done&&!stop){
-      cap.time=i/fps;done=repStep(sp/fps);cx=g;try{paint(k,(VW-W*k)/2,0)}finally{cx=main}
+      cap.time=i/fps;done=runStep(sp/fps);cx=g;try{paint(k,(VW-W*k)/2,0)}finally{cx=main}
       const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:i%(fps*2)===0});f.close();i++;
       if(err)throw err;while(enc.encodeQueueSize>6)await tick();
       if(i%15===0){$('mvBar').value=Math.min(.97,i/total*.97);say(`動画を作っています… ${Math.min(99,Math.round(i/total*100))}%`);main.setTransform(1,0,0,1,0,0);main.drawImage(c,(VW-W*k)/2,0,W*k,VH,0,0,cv.width,cv.height);await tick()}
     }
-    const ev=cap.ev,dur=i/fps;repEnd();cap=null;
+    const ev=cap.ev,dur=i/fps;runEnd();cap=null;
     if(stop)return null;
     await enc.flush();
-    if(au){say('音を入れています…');const oc=new OfflineAudioContext(2,Math.ceil(dur*48000),48000);for(const[t,kd,v]of ev)synth(oc,t,kd,v);const buf=await oc.startRendering();
-      aenc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>err=e});aenc.configure(au.c);
-      for(let p=0;p<buf.length;p+=9600){const n=Math.min(9600,buf.length-p),d=new Float32Array(n*2);d.set(buf.getChannelData(0).subarray(p,p+n),0);d.set(buf.getChannelData(1).subarray(p,p+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(p/48000*1e6),data:d});aenc.encode(a);a.close()}
+    if(au){say('音を入れています…');aenc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>err=e});aenc.configure(au.c);
+      const all=Math.ceil(dur*48000);for(let from=0;from<all&&!stop;from+=PART*48000){const buf=await renderPart(ev,from/48000,Math.min(PART,(all-from)/48000));
+        for(let p=0;p<buf[0].length;p+=9600){const n=Math.min(9600,buf[0].length-p),d=new Float32Array(n*2);d.set(buf[0].subarray(p,p+n),0);d.set(buf[1].subarray(p,p+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((from+p)/48000*1e6),data:d});aenc.encode(a);a.close()}
+        say(`音を入れています… ${Math.min(99,Math.round(from/all*100))}%`);if(err)throw err}
+      if(stop)return null;
       await aenc.flush();if(err)throw err}
     muxer.finalize();const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});return{blob,dur,au};
   }
-  finally{cap=null;cx=main;if(saved)repEnd();for(const e of[enc,aenc])if(e&&e.state!=='closed')e.close();}
+  finally{cap=null;cx=main;if(saved||seq)runEnd();for(const e of[enc,aenc])if(e&&e.state!=='closed')e.close();}
 }
 
 /* ---- 画像から玉を作る（ブラウザの中だけで処理し、送信しない） ---- */
@@ -1179,13 +1207,13 @@ function showBlocks(){
   let c=0;[...box.children].forEach((lb,j)=>{const e=lb.children[0];e.value=a[j];e.max=Math.min(hub?64:n,n-2*(a.length-1));e.disabled=a.length<2;lb.children[1].textContent=` 人（${c+1}〜${c+=a[j]} 番目）`});
   $('blkAdd').disabled=Math.max(...a)<4||a.length>=kMax(n);$('blkDel').disabled=a.length<2||hub&&n>64*(a.length-1);
   $('blkMsg').textContent=many?(m==='free'?'':a.length>8?`${a.length} ブロック（1 ブロック ${a.at(-1)===a[0]?a[0]:a[0]+'〜'+a.at(-1)} 人）。`:a.map((v,j)=>`${letters(j)} ${v} 人`).join('・')+'。')+(hub?(n>64?'65 人以上は、1 ブロックずつ進めます。':'')+'一覧からブロックを開いて、抽選と対戦を進めます。':'')+'各ブロックの勝者で決勝トーナメントをします。'+($('blkWho').value==='list'?'名前の一覧の上から順に A、B… へ分け、ブロックの中の位置を抽選で決めます。':'誰がどのブロックに入るかは、抽選で決まります。'):m==='none'?'':'この人数では 1 ブロックになります。';
-  for(const[id,first]of[['mvSc','表全体'],['shotSc','今の画面']]){const e=$(id),v=e.value;e.textContent='';e.append(new Option(first,''));if(blocks){blocks.forEach((b,j)=>e.append(new Option(b.name+' ブロック',j)));e.append(new Option('全ブロックを 1 つずつ','each'),new Option('決勝トーナメント','top'))}e.value=[...e.options].some(o=>o.value===v)?v:'';$(id+'L').hidden=!blocks}
+  for(const[id,first]of[['mvSc','表全体'],['shotSc','今の画面']]){const e=$(id),v=e.value;e.textContent='';e.append(new Option(first,''));if(blocks){blocks.forEach((b,j)=>e.append(new Option(b.name+' ブロック',j)));e.append(new Option('全ブロックを 1 つずつ','each'),new Option('決勝トーナメント','top'))}if(hub&&id==='mvSc'){e.options[0].textContent='開いているブロック・決勝';e.append(new Option('大会全体を 1 本に','hub'))}e.value=[...e.options].some(o=>o.value===v)?v:'';$(id+'L').hidden=!blocks&&!(hub&&id==='mvSc')}
   shotLabel();kindFor()}
-const scopeOf=id=>{const v=blocks?$(id).value:'';return v===''?[null]:v==='top'?['top']:v==='each'?blocks.map((_,j)=>j):[+v]};
-const scopeName=j=>j==null?'':j==='top'?'決勝トーナメント':blocks[j].name+' ブロック',scopeFile=j=>j==='top'?'final':blocks[j].name;
-const noFinal=js=>js[0]==='top'&&!blocks.some(blockWinner)?'ブロックの勝者が決まると作れます':'';
+const scopeOf=id=>{const v=blocks||hub&&id==='mvSc'?$(id).value:'';return v===''?[null]:v==='top'||v==='hub'?[v]:v==='each'?blocks.map((_,j)=>j):[+v]};
+const scopeName=j=>j==null?'':j==='hub'?'大会全体':j==='top'?'決勝トーナメント':blocks[j].name+' ブロック',scopeFile=j=>j==='hub'?'whole':j==='top'?'final':blocks[j].name;
+const noFinal=js=>js[0]==='hub'?(commit(),doneBlocks().length?'':'組み合わせの決まったブロックがまだありません'):js[0]==='top'&&!blocks.some(blockWinner)?'ブロックの勝者が決まると作れます':'';
 // 決勝トーナメントには抽選がないので、抽選を含む内容は選べなくする
-function kindFor(){const top=!!sc?.live&&sc.top||!!blocks&&$('mvSc').value==='top';for(const o of $('mvKind').options)o.disabled=top&&(o.value==='all'||o.value==='draw');if($('mvKind').selectedOptions[0]?.disabled)$('mvKind').value='win'}
+function kindFor(){if(seq)return;const top=!!sc?.live&&sc.top&&$('mvSc').value!=='hub'||!!blocks&&$('mvSc').value==='top';for(const o of $('mvKind').options)o.disabled=top&&(o.value==='all'||o.value==='draw');if($('mvKind').selectedOptions[0]?.disabled)$('mvKind').value='win'}
 $('mvSc').onchange=kindFor;
 const shotLabel=()=>$('shot').textContent=blocks&&$('shotSc').value?($('shotSc').value==='top'?'決勝トーナメントの表を撮る':'ブロックの表を撮る'):'今の画面を撮る';$('shotSc').onchange=shotLabel;
 $('blkMode').onchange=()=>{if($('blkMode').value==='free')blkFree=sizesNow().length>1?[...sizesNow()]:even(countNow(),Math.min(2,kMax(countNow())));blkChange()};
@@ -1198,7 +1226,7 @@ function clearList(k){for(const u of urls[k])URL.revokeObjectURL(u);urls[k]=[];$
 function addList(k,tag,blob,name,file){
   const u=URL.createObjectURL(blob),e=document.createElement(tag),a=document.createElement('a'),box=$(k+'List');urls[k].push(u);e.src=u;if(tag==='video'){e.controls=true;e.playsInline=true}else e.alt=name;a.href=u;a.download=file;a.textContent=name+'をダウンロード';box.append(e,a)}
 function allButton(k){const as=[...$(k+'List').querySelectorAll('a')];if(as.length<2)return;const b=document.createElement('button');b.textContent='すべてダウンロード';b.style.marginTop='10px';b.onclick=async()=>{for(const a of as){a.click();await new Promise(r=>setTimeout(r,400))}};$(k+'List').prepend(b)}
-$('shot').onclick=takeShot;$('mvOpen').onclick=()=>{$('movie').hidden=!$('movie').hidden;$('mvMsg').textContent=phase==='play'||phase==='end'?'':'抽選が終わると作れます（「残りを一気に決める」でも可）。動画では抽選を最初から見せます'};
+$('shot').onclick=takeShot;$('mvOpen').onclick=()=>{$('movie').hidden=!$('movie').hidden;$('mvMsg').textContent=phase==='play'||phase==='end'?'':hub?'「範囲」で「大会全体を 1 本に」を選ぶか、抽選の終わったブロックを開くと作れます':'抽選が終わると作れます（「残りを一気に決める」でも可）。動画では抽選を最初から見せます'};
 $('mvMode').onchange=()=>$('mode').value=$('mvMode').value;$('mvUnit').onchange=()=>unitNow=+$('mvUnit').value;$('mvShape').onchange=()=>{shapeNow=$('mvShape').value;if(view&&view.tour)setView(view)};$('mvPrev').onclick=preview;$('mvMake').onclick=makeMovie;$('mvPause').onclick=()=>{halt=!halt;$('mvPause').textContent=halt?'続ける':'一時停止'};$('mvStop').onclick=()=>stop=true;
 /* ---- 設定と参加者の名前を記憶する（配色と演出は、それぞれの所で保存している） ---- */
 const KEEP=['order','bgThin','blkMode','blkNum','blkPer','blkWho','blkRun','drumType','laneN','lineN','rollN','ratio','ratioW','ratioH','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
@@ -1283,7 +1311,7 @@ $('namesReset').onclick=()=>{if(started()){$('msg').textContent='名前を戻す
   const n=Math.round(+new URLSearchParams(location.search).get('n')),a=Array.isArray(o.names)?o.names.filter(v=>typeof v==='string'):[];   // ?n=23 で人数を指定できる
   $('names').value=(!n&&a.length>1?a:NAMES.slice(0,Math.max(2,Math.min(MAXN,n||64)))).join('\n');reset()}
 function loop(t){const raw=Math.min(.033,Math.max(0,(t-last)/1000));last=t;
-  if(rep&&!cap){const end=!halt&&repStep(raw*$('mvSpeed').value);draw();if(end||stop)previewEnd()}
+  if((rep||seq)&&!cap){const end=!halt&&runStep(raw*$('mvSpeed').value);draw();if(end||stop)previewEnd()}
   else if(!busy){const dt=raw*$('speed').value;fxT+=dt;for(let i=0;i<2;i++)step(dt/2);if(view?.tour){const T=view.tour;if(tourStep(T,dt)&&!T.pause){T.pause=true;setView(view)}}else if(view)view.fade=Math.max(0,(view.fade||0)-raw*4);if(phase!=='idle'&&phase!=='draw')pend=null;else if(pend&&editable()){const p=pend;pend=null;openPick(p)}if(picking&&!editable())closePick();draw()}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
