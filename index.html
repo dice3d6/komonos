@@ -192,7 +192,7 @@ function mixDrum(){
 }
 // 見えているコマを every 秒ごとに別のコマと入れ替える。入れ替わったコマは左右から差し込まれる
 function riffle(dt,every,speed,sound,len=.22){
-  drum.pos+=dt*speed;drum.nx=(drum.nx||0)-dt;if(drum.nx>0)return;drum.nx=every;const a=drum.list,n=a.length,q=slide()?2:1,i=((Math.round(drum.pos)+Math.floor(rnd()*(2*q+1))-q)%n+n)%n,j=(i+1+Math.floor(rnd()*(n-1)))%n,d=rnd()<.5?-1:1;
+  drum.pos+=dt*speed;drum.nx=(drum.nx||0)-dt;if(drum.nx>0)return;drum.nx=every;const a=drum.list,n=a.length,i=((Math.round(drum.pos)+Math.floor(rnd()*3)-1)%n+n)%n,j=(i+1+Math.floor(rnd()*(n-1)))%n,d=rnd()<.5?-1:1;
   [a[i],a[j]]=[a[j],a[i]];a[i].in={t:clock,d,len};a[j].in={t:clock,d:-d,len};if(sound)snd('tick')
 }
 // 自動シャッフル: 次に回すのを待っている間だけ動く。回す操作が来たらその場で回り始める
@@ -297,16 +297,16 @@ function stepCam(dt){
 function ball(b,x,y,r,text=true){cx.save();cx.translate(x,y);cx.scale(r/R0,r/R0);cx.beginPath();cx.arc(0,0,R0,0,7);cx.fillStyle=b.col;cx.fill();
   cx.save();cx.rotate(b.a);if(b.pic)cx.drawImage(b.pic.tex,-R0*.88,-R0*.88,R0*1.76,R0*1.76);else{cx.beginPath();cx.arc(0,0,R0*.74,0,7);cx.fillStyle='#fffaf0';cx.fill();if(text){const t=short(b.name);cx.fillStyle='#1b1b1b';cx.font=`bold ${Math.min(t===b.name?17:22,38/Math.max(t===b.name?2:1,[...t].length))}`+FONT;cx.fillText(t,0,1,33)}}cx.restore();
   const g=cx.createRadialGradient(-8,-10,1,0,0,R0);g.addColorStop(0,`rgba(255,255,255,${b.pic?.45:.75})`);g.addColorStop(.35,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.38)');cx.beginPath();cx.arc(0,0,R0,0,7);cx.fillStyle=g;cx.fill();cx.restore()}
-// 横に流れるドラム: コマの帯が画面の端から端まで続き、中央の枠に止まった人が当たる
-const slide=()=>$('drumType').value==='slide',SW=176,slideH=()=>DR.ih>66?150:110,drumZoom=()=>slide()?1.5:1.9,drumH=()=>slide()?slideH():DR.h;
+// 横に流れるドラム: コマの大きさと比率は縦のドラムの中央のコマと同じ。帯が画面の端から端まで続き、中央の枠に止まった人が当たる
+const slide=()=>$('drumType').value==='slide',SW=DR.w,slideH=()=>DR.ih>66?125:80,drumZoom=()=>slide()?1.5:1.9,drumH=()=>slide()?slideH():DR.h;
 function drawSlide(){
   const{x,y}=DR,h=slideH(),t=y-h/2,m=cx.getTransform(),l=-m.e/m.a,w=cx.canvas.width/m.a,n=drum.list.length;
   cx.save();cx.beginPath();cx.rect(l,t,w,h);cx.fillStyle='#0b0f16';cx.fill();cx.clip();
   if(n)for(let i=Math.floor(drum.pos+(l-x)/SW);i<=Math.ceil(drum.pos+(l+w-x)/SW);i++){const b=drum.list[((i%n)+n)%n],v=(i-drum.pos)*SW;if(b===drum.pick)continue;
     const u=b.in?Math.min(1,Math.max(0,(clock-b.in.t)/b.in.len)):1,X=x+v,Y=y+(u<1?b.in.d*h*(1-u)**2:0);   // 入れ替わるコマは上下から差し込まれる
     cx.globalAlpha=1-.4*Math.min(1,Math.abs(v)/SW);cx.fillStyle=b.col;cx.fillRect(X-SW/2,Y-h/2,SW,h);cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(X+SW/2-2,Y-h/2,2,h);
-    if(b.pic){const f=fit(b,SW-12,h-12);cx.drawImage(b.pic.full,X-f.w/2,Y-f.h/2,f.w,f.h)}
-    else{cx.save();cx.fillStyle='#fff';cx.font='bold 30'+FONT;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=4;cx.fillText(b.name,X,Y,SW-20);cx.restore()}}
+    if(b.pic){const f=fit(b,SW-20,DR.ih*1.14);cx.drawImage(b.pic.full,X-f.w/2,Y-f.h/2,f.w,f.h)}
+    else{cx.save();cx.fillStyle='#fff';cx.font='bold 34'+FONT;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=4;cx.fillText(b.name,X,Y,SW-40);cx.restore()}}
   cx.globalAlpha=1;const g=cx.createLinearGradient(0,t,0,t+h);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=g;cx.fillRect(l,t,w,h);cx.restore();
   cx.fillStyle=C.frame;cx.fillRect(l,t-4,w,4);cx.fillRect(l,t+h,w,4);
   cx.lineWidth=5;cx.strokeStyle=C.gold;cx.beginPath();cx.roundRect(x-SW/2,t-2,SW,h+4,6);cx.stroke();
@@ -333,8 +333,8 @@ function tile(b,x,y,bw,bh,r,o){
   else if(w>34){const t=w<90?short(b.name):b.name;text(t,0,0,Math.min(h*(t===b.name?.5:.7),w/Math.max(3,[...t].length+1)),'#fff',w*.9)}
   cx.beginPath();cx.roundRect(-w/2,-h/2,w,h,cr);cx.lineWidth=Math.max(1,Math.min(4,h*.05));cx.strokeStyle=b.pic?b.col:'rgba(255,255,255,.35)';cx.stroke();cx.restore();return{w,h}}
 function dot(b,x,y,r){cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=b.col;cx.fill();if(b.pic)cx.drawImage(b.pic.mini,x-r,y-r,2*r,2*r)}
-function drawPop(b){if(b.pic){const t=Math.max(0,(b.t-.2)/.8);tile({...b,a:0},DR.x,DR.y,slide()?SW-12:DR.w-20,slide()?slideH()-12:DR.ih*1.14,R0,1-t);return}
-  const t=Math.max(0,(b.t-.25)/.75),e=t*t*(3-2*t),w=(slide()?SW-8:DR.w-8)*(1-e)+2*R0*e,h=(slide()?slideH()-8:78)*(1-e)+2*R0*e,r=8+(Math.min(w,h)/2-8)*e;
+function drawPop(b){if(b.pic){const t=Math.max(0,(b.t-.2)/.8);tile({...b,a:0},DR.x,DR.y,DR.w-20,DR.ih*1.14,R0,1-t);return}
+  const t=Math.max(0,(b.t-.25)/.75),e=t*t*(3-2*t),w=(DR.w-8)*(1-e)+2*R0*e,h=78*(1-e)+2*R0*e,r=8+(Math.min(w,h)/2-8)*e;
   if(e<1){cx.beginPath();cx.roundRect(DR.x-w/2,DR.y-h/2,w,h,r);cx.fillStyle=b.col;cx.fill();cx.lineWidth=3*(1-e)+.5;cx.strokeStyle=C.gold2;cx.stroke();cx.globalAlpha=1-e;cx.fillStyle='#fff';cx.font='bold 30'+FONT;if(b.pic)cx.drawImage(b.pic.tex,DR.x-34,DR.y-34,68,68);else cx.fillText(b.name,DR.x,DR.y,w-12)}
   cx.globalAlpha=Math.max(0,e*1.6-.6);ball(b,DR.x,DR.y,R0);cx.globalAlpha=1}
 function rails(w,c){cx.lineWidth=w;cx.strokeStyle=c;cx.beginPath();
