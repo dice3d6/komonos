@@ -415,8 +415,8 @@ function scene(z){   // 全体図と拡大窓の両方がこれを描く
 }
 const cardPos=i=>({x:i?785:415,y:92,w:230,h:158});
 const topName=l=>l===1?'決勝':l===2?'準決勝':l===3?'準々決勝':'';
-// sc は、1 ブロックだけを取り出して見せているときの元の表の情報
-function roundName(l){const q=sc||(blocks?{T:TT,L}:null);if(!q)return topName(l)||(L-l+1)+' 回戦';if(sc)l+=sc.T;
+// sc は、1 ブロックや決勝トーナメントだけを取り出して見せているときの元の表の情報
+function roundName(l){const q=sc||(blocks?{T:TT,L}:null);if(!q)return topName(l)||(L-l+1)+' 回戦';if(sc)l+=sc.off;
   return l>q.T+1?(q.L-l+1)+' 回戦':l===q.T+1?'ブロック決勝':topName(l)||'決勝トーナメント '+(q.T-l+1)+' 回戦'}
 const matchName=(l,m)=>{const B=blockAt(l-1,m),t=roundName(l);return B?B.name+' '+(t.startsWith('ブロック')?t:'ブロック '+t):t};
 const text=(t,x,y,f,c,w)=>{cx.fillStyle=c;cx.font='bold '+f+FONT;cx.fillText(t,x,y,w)};
@@ -537,7 +537,7 @@ function drawTable(){
     if(on){cx.beginPath();cx.roundRect(p.x-d.w/2-4,p.y-d.h/2-4,d.w+8,d.h+8,o?8:d.w);cx.lineWidth=p.r<20?2.5:4;cx.strokeStyle=hover===b?C.fg:C.gold2;cx.stroke()}
     if(b.pic&&o===1&&b.l>0&&l<L&&boxW(l)*zk>60){const z=Math.min(16,boxW(l)*.15);cx.font='bold '+z+FONT;cx.lineWidth=5;cx.strokeStyle=C.bg;const y=p.y+d.h/2+z*.8;cx.strokeText(b.name,p.x,y,boxW(l));cx.fillStyle=b.lost?C.dim:C.fg;cx.fillText(b.name,p.x,y,boxW(l))}
     cx.globalAlpha=1}
-  if(phase==='end'){const b=occ[key(0,0)];if(b){cx.textAlign='left';text(sc?'ブロック優勝':'優勝',750,66,24,C.gold);text(b.name,750,112,44,C.fg,430);cx.textAlign='center'}}
+  if(phase==='end'){const b=occ[key(0,0)];if(b){cx.textAlign='left';text(sc&&!sc.top?'ブロック優勝':'優勝',750,66,24,C.gold);text(b.name,750,112,44,C.fg,430);cx.textAlign='center'}}
 }
 function draw(){
   const d=devicePixelRatio||1,w=Math.round(Math.min(cv.clientWidth,cv.clientHeight*W/H)*d);if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W)}
@@ -564,7 +564,7 @@ async function setBg(file){
   catch{URL.revokeObjectURL(u);$('bgMsg').textContent='この画像は読み込めませんでした'}
   showBg()}
 function dropBg(){if(bgUrl)URL.revokeObjectURL(bgUrl);bgPic=null;bgUrl='';showBg()}
-function paint(s,ox,oy){paintAll(s,ox,oy);if(sc){cx.setTransform(s,0,0,s,ox,oy);cx.globalAlpha=1;cx.textAlign='left';cx.font='bold 28'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(sc.name+' ブロック',18,30);text(sc.name+' ブロック',18,30,28,C.gold);cx.textAlign='center'}}
+function paint(s,ox,oy){paintAll(s,ox,oy);if(sc){cx.setTransform(s,0,0,s,ox,oy);cx.globalAlpha=1;cx.textAlign='left';cx.font='bold 28'+FONT;cx.lineWidth=8;cx.strokeStyle=C.bg;cx.strokeText(sc.label,18,30);text(sc.label,18,30,28,C.gold);cx.textAlign='center'}}
 function paintAll(s,ox,oy){
   if(cx===main){hits=[];base=s}zk=1;
   backdrop();
@@ -593,7 +593,7 @@ const matchesOf=l=>nodes.filter(q=>q[0]===l-1).map(q=>q[1]);   // 1 回戦では
 // 対戦のない枠: 次の段から始める人と、相手のブロックがなくて勝ち上がるブロックの勝者
 const isSeed=(l,m)=>has(l-1,m)&&(isLeaf(l-1,m)||!has(l,2*m)||!has(l,2*m+1));
 const seedOf=(l,m)=>isLeaf(l-1,m)?owner[key(l-1,m)]:entrant(l,2*m);
-const seedText=(l,m)=>isLeaf(l-1,m)?`シード（${roundName(l-1)}から）`:`不戦勝（${roundName(l-1)}へ）`;
+const seedText=(l,m)=>isLeaf(l-1,m)&&!sc?.top?`シード（${roundName(l-1)}から）`:`不戦勝（${roundName(l-1)}へ）`;
 const pagesOf=(l,per)=>Math.max(1,Math.ceil(matchesOf(l).length/per));
 function drawView(){
   const{l,per}=view,all=matchesOf(l),pg=pagesOf(l,per),page=Math.min(view.page,pg-1),list=all.slice(page*per,page*per+per);
@@ -657,7 +657,7 @@ function drawTree(T,bi,z){
   if(z<.95||T.list.length>1){cx.fillStyle=C.card;cx.beginPath();cx.roundRect(-BWD/2-20,top-22,BWD+40,704,18);cx.fill()}
   for(const pass of[0,1])for(let j=1;j<=m;j++)for(let i=0;i<2**j;i++){if(none(j,i))continue;const b=entrant(gl(j),gi(j,i)),up=b&&(reached(b)<gl(j)||b.st==='climb'&&b.l===gl(j));if(!!up!==!!pass)continue;
     cx.lineWidth=up?6:3;cx.strokeStyle=up?b.col:C.line;cx.beginPath();cx.moveTo(X(j-1,i>>1),ys[j-1]);cx.lineTo(X(j,i),ys[j-1]);cx.lineTo(X(j,i),ys[rw(j,i)]);cx.stroke()}
-  for(const j of lv)for(let i=0;i<2**j;i++){if(none(j,i))continue;const g=gl(j),x=X(j,i),yy=ys[rw(j,i)],b=entrant(g,gi(j,i)),seed=g<L&&isLeaf(g,gi(j,i)),sd=blocks||sc?roundName(g)+'から':'シード',q=rw(j,i),tw=sp(q)*.92,th=hs[q],f=Math.min(24,sp(q)*.2);   // シードも 1 回戦の段に、同じ大きさで置く
+  for(const j of lv)for(let i=0;i<2**j;i++){if(none(j,i))continue;const g=gl(j),x=X(j,i),yy=ys[rw(j,i)],b=entrant(g,gi(j,i)),seed=g<L&&isLeaf(g,gi(j,i)),sd=sc?.top?'不戦勝':blocks||sc?roundName(g)+'から':'シード',q=rw(j,i),tw=sp(q)*.92,th=hs[q],f=Math.min(24,sp(q)*.2);   // シードも 1 回戦の段に、同じ大きさで置く
 
     if(j&&solo(g,gi(j,i)))continue;
     if(!b){cx.beginPath();cx.arc(x,yy,Math.min(26,hs[rw(j,i)]*.3),0,7);cx.fillStyle=C.bg;cx.fill();cx.lineWidth=2;cx.strokeStyle=C.line;cx.stroke();continue}
@@ -719,24 +719,32 @@ const grab=()=>({duel,NX,CW,GAP,slots,L,R,YS,leafs,nodes,blocks,TT,sc,balls,occ,
 function put(o){({duel,NX,CW,GAP,slots,L,R,YS,leafs,nodes,blocks,TT,sc,balls,occ,owner,flash,sparks,hist,phase,clock,dest,drum,drawn,cam,track,held,sel,wait,gap,rush,M,rest,TY,TR,banner,log,view}=o);DR.ih=o.ih;$('num').value=o.num;$('msg').textContent=o.msg}
 let saved=null;
 // 1 ブロックだけの大会に置き換える。記録した抽選と勝敗から、そのブロックの分を抜き出す
+const blockWinner=B=>hist.flat().find(c=>c.l===TT+1&&c.i>>1===B.i)?.b;
+// 決勝トーナメントだけの大会に置き換える。出場者は、決まっているブロックの勝者
+function toFinal(){
+  const live=balls,to=spread(blocks.length),q=blocks.map((B,j)=>({b:live.indexOf(blockWinner(B)),to:to[j]})).filter(d=>d.b>=0),ids=q.map(d=>d.b);
+  const wins=hist.map(g=>g.filter(c=>c.l<=TT).map(c=>({b:ids.indexOf(live.indexOf(c.b))}))).filter(g=>g.length),n=blocks.length;
+  sc={off:0,T:TT,L,top:true,label:'決勝トーナメント'};reset(ids.map(k=>live[k]),[n]);return{draws:q.map((d,i)=>({b:i,to:d.to})),wins}}
 function toBlock(j){
+  if(j==='top')return toFinal();
   const B=blocks[j],T=TT,inB=(l,i)=>l>=T&&i>>(l-T)===B.i,live=balls,ds=log.filter(d=>inB(...d.to)),ids=ds.map(d=>d.b).sort((a,b)=>a-b);
   const draws=ds.map(d=>({b:ids.indexOf(d.b),to:[d.to[0]-T,d.to[1]-(B.i<<(d.to[0]-T))]})),wins=hist.map(g=>g.filter(c=>c.l>T&&inB(c.l,c.i)).map(c=>({b:ids.indexOf(live.indexOf(c.b))}))).filter(g=>g.length);
-  sc={T,L,name:B.name};reset(ids.map(k=>live[k]),[B.size]);return{draws,wins}}
+  sc={off:T,T,L,label:B.name+' ブロック'};reset(ids.map(k=>live[k]),[B.size]);return{draws,wins}}
 // 演出なしで、抽選と勝敗の結果をそのまま置く
 function settle({draws,wins}){
   const put1=(b,l,i)=>{const p=node(l,i);Object.assign(b,{st:'seat',l,i,x:p.x,y:p.y,open:1});occ[key(l,i)]=b};
   for(const d of draws){const b=balls[d.b];[b.tl,b.ti]=d.to;owner[key(...d.to)]=b;put1(b,...d.to)}
   for(const g of wins)for(const c of g){const b=balls[c.b];occ[key(b.l,b.i^1)].lost=true;delete occ[key(b.l,b.i)];put1(b,...target(b.l,b.i))}
-  drum.list=[];phase=occ[key(0,0)]?'end':draws.length===slots.length?'play':'draw';M=1;rest=2}
+  drum.list=[];phase=occ[key(0,0)]?'end':sc?.top||draws.length===slots.length?'play':'draw';M=1;rest=2}
 function repStart(kind,block){
   fxT=cardT=0;cardKey='';saved=grab();const live=balls,per=view?.per||4,id=b=>live.indexOf(b);
   const plan={kind,draws:log,wins:hist.map(g=>g.map(c=>({b:id(c.b)}))),wi:0,t:0,pages:[]};
-  if(block!=null){const top=view?.l||0,q=toBlock(block);Object.assign(plan,q);if(kind==='view'||kind==='tour'){settle(q);view=top>sc.T&&top-sc.T<=L?{l:top-sc.T}:null}}
+  if(block==='top'&&(kind==='all'||kind==='draw'))kind=plan.kind='win';   // 決勝トーナメントに抽選はない
+  if(block!=null){const top=view?.l||0,q=toBlock(block);Object.assign(plan,q);if(kind==='view'||kind==='tour'){settle(q);view=top>sc.off&&top-sc.off<=L?{l:top-sc.off}:null}}
   if(kind==='view'||kind==='tour'){M=1;for(const b of balls)b.open=1}
   if(kind==='tour'){const l=view?.l||L;rep=plan;view={l,per,page:0,tour:tourOf(l,unitNow)};return}
   if(kind==='view'){for(let l=L;l>=1;l--)for(let p=0;p<pagesOf(l,per);p++)plan.pages.push({l,per,page:p});rep=plan;view={...plan.pages[0],fade:1};return}
-  if(block==null)reset(live,blocks?blocks.map(b=>b.size):[live.length]);rep=plan;if(kind==='win'){skip();M=1;rest=2;for(const b of balls)b.open=1}else start();
+  if(block==null)reset(live,blocks?blocks.map(b=>b.size):[live.length]);rep=plan;if(kind==='win'){if(sc?.top)settle({draws:plan.draws,wins:[]});else skip();M=1;rest=2;for(const b of balls)b.open=1}else start();
 }
 function repEnd(){rep=null;put(saved);saved=null}
 function repStep(dt){   // 終わったら true
@@ -756,8 +764,8 @@ const lock=on=>{busy=on;for(const e of $('panel').querySelectorAll('.lk'))e.iner
 let stop=false,url=null;
 let halt=false;
 let queue=[];
-function preview(){queue=scopeOf('mvSc');lock(true);previewNext()}
-function previewNext(){const j=queue.shift();halt=false;$('mvPause').textContent='一時停止';repStart($('mvKind').value,j);$('mvPause').hidden=false;stop=false;$('mvMsg').textContent=(j==null?'':blocks||sc?sc.name+' ブロックを':'')+'画面で再生中です'}
+function preview(){queue=scopeOf('mvSc');if(noFinal(queue)){$('mvMsg').textContent=noFinal(queue);return}lock(true);previewNext()}
+function previewNext(){const j=queue.shift();halt=false;$('mvPause').textContent='一時停止';repStart($('mvKind').value,j);$('mvPause').hidden=false;stop=false;$('mvMsg').textContent=(sc?sc.label+'を':'')+'画面で再生中です'}
 function previewEnd(){$('mvPause').hidden=true;repEnd();if(!stop&&queue.length){previewNext();return}lock(false);$('mvMsg').textContent=stop?'止めました':'再生が終わりました'}
 async function videoCfg(width,height,framerate){if(typeof VideoEncoder==='undefined')return null;
   for(const codec of['avc1.64002A','avc1.640028','avc1.4d002A','avc1.42002A']){const c={codec,width,height,framerate,bitrate:framerate>30?12e6:8e6,latencyMode:'quality'};try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch{}}return null}
@@ -773,18 +781,19 @@ function shotOf(block){
   return new Promise(ok=>c.toBlob(ok,'image/png'))}
 async function takeShot(){
   const js=scopeOf('shotSc'),say=t=>$('shotMsg').textContent=t,t=stamp();if(js[0]!=null&&busy){say('再生中や動画を作っている間は「今の画面」だけ撮れます');return}
-  clearList('shot');$('shotOut').hidden=$('shotDl').hidden=true;const names=js.map(j=>j==null?'':blocks[j].name),bs=[];for(const j of js)bs.push(await shotOf(j));
+  if(noFinal(js)){say(noFinal(js));return}
+  clearList('shot');$('shotOut').hidden=$('shotDl').hidden=true;const bs=[];for(const j of js)bs.push(await shotOf(j));
   if(bs.some(b=>!b)){say('撮れませんでした');return}
   if(js[0]==null){if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(bs[0]);$('shotOut').src=shotUrl;$('shotOut').hidden=false;const a=$('shotDl');a.href=shotUrl;a.download=`tournament_${t}.png`;a.hidden=false}
-  else{bs.forEach((b,i)=>addList('shot','img',b,names[i]+' ブロック',`tournament_${t}_${names[i]}.png`));allButton('shot')}
+  else{bs.forEach((b,i)=>addList('shot','img',b,scopeName(js[i]),`tournament_${t}_${scopeFile(js[i])}.png`));allButton('shot')}
   say(`撮りました（1920×1080 / ${bs.length>1?bs.length+' 枚 / ':''}${(bs.reduce((p,b)=>p+b.size,0)/1048576).toFixed(1)} MB）。下で確認してからダウンロードできます`)}
 async function makeMovie(){
-  const js=scopeOf('mvSc'),kind=$('mvKind').value,say=t=>$('mvMsg').textContent=t,t0=performance.now(),out=[];
+  const js=scopeOf('mvSc'),kind=$('mvKind').value,say=t=>$('mvMsg').textContent=t,t0=performance.now(),out=[];if(noFinal(js)){say(noFinal(js));return}
   lock(true);stop=false;clearList('mv');$('mvOut').hidden=$('mvDl').hidden=true;
   try{
-    for(const[i,j]of js.entries()){const name=j==null?'':blocks[j].name,o=await movieOne(j,js.length>1?`${name} ブロック（${i+1} / ${js.length} 本目）： `:'');if(!o)break;out.push(o);
+    for(const[i,j]of js.entries()){const name=scopeName(j),o=await movieOne(j,js.length>1?`${name}（${i+1} / ${js.length} 本目）： `:'');if(!o)break;out.push(o);
       if(j==null){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(o.blob);$('mvOut').src=url;$('mvOut').hidden=false;const a=$('mvDl');a.href=url;a.download='tournament_'+kind+'.mp4';a.hidden=false}
-      else addList('mv','video',o.blob,name+' ブロック',`tournament_${kind}_${name}.mp4`)}
+      else addList('mv','video',o.blob,name,`tournament_${kind}_${scopeFile(j)}.mp4`)}
     allButton('mv');const sum=k=>out.reduce((p,o)=>p+k(o),0),head=out.length<js.length?`動画作りを止めました。${out.length} 本はできています`:'できました';
     say(!out.length?'動画作りを止めました':`${head}（1920×1080 / ${$('mvFps').value} fps / ${js.length>1?out.length+' 本 / 計 ':''}${sum(o=>o.dur).toFixed(0)} 秒 / ${(sum(o=>o.blob.size)/1048576).toFixed(1)} MB${out[0].au?'':' / 音なし'}、作成 ${((performance.now()-t0)/1000).toFixed(0)} 秒）。下で確認してからダウンロードできます`);
   }catch(e){say((out.length?`${out.length} 本はできましたが、続きを`:'')+'作れませんでした： '+(e?.message||e))}
@@ -949,10 +958,15 @@ function showBlocks(){
   let c=0;[...box.children].forEach((lb,j)=>{const e=lb.children[0];e.value=a[j];e.max=n-2*(a.length-1);e.disabled=a.length<2;lb.children[1].textContent=` 人（${c+1}〜${c+=a[j]} 番目）`});
   $('blkAdd').disabled=Math.max(...a)<4||a.length>=26;$('blkDel').disabled=a.length<2;
   $('blkMsg').textContent=blocks?(m==='free'?'':blocks.map(b=>`${b.name} ${b.size} 人`).join('・')+'。')+'各ブロックの勝者で決勝トーナメントをします。'+($('blkWho').value==='list'?'名前の一覧の上から順に A、B… へ分け、ブロックの中の位置を抽選で決めます。':'誰がどのブロックに入るかは、抽選で決まります。'):m==='none'?'':'この人数では 1 ブロックになります。';
-  for(const[id,first]of[['mvSc','表全体'],['shotSc','今の画面']]){const e=$(id),v=e.value;e.textContent='';e.append(new Option(first,''));if(blocks){blocks.forEach((b,j)=>e.append(new Option(b.name+' ブロック',j)));e.append(new Option('全ブロックを 1 つずつ','each'))}e.value=[...e.options].some(o=>o.value===v)?v:'';$(id+'L').hidden=!blocks}
-  shotLabel()}
-const scopeOf=id=>{const v=blocks?$(id).value:'';return v===''?[null]:v==='each'?blocks.map((_,j)=>j):[+v]};
-const shotLabel=()=>$('shot').textContent=blocks&&$('shotSc').value?'ブロックの表を撮る':'今の画面を撮る';$('shotSc').onchange=shotLabel;
+  for(const[id,first]of[['mvSc','表全体'],['shotSc','今の画面']]){const e=$(id),v=e.value;e.textContent='';e.append(new Option(first,''));if(blocks){blocks.forEach((b,j)=>e.append(new Option(b.name+' ブロック',j)));e.append(new Option('全ブロックを 1 つずつ','each'),new Option('決勝トーナメント','top'))}e.value=[...e.options].some(o=>o.value===v)?v:'';$(id+'L').hidden=!blocks}
+  shotLabel();kindFor()}
+const scopeOf=id=>{const v=blocks?$(id).value:'';return v===''?[null]:v==='top'?['top']:v==='each'?blocks.map((_,j)=>j):[+v]};
+const scopeName=j=>j==null?'':j==='top'?'決勝トーナメント':blocks[j].name+' ブロック',scopeFile=j=>j==='top'?'final':blocks[j].name;
+const noFinal=js=>js[0]==='top'&&!blocks.some(blockWinner)?'ブロックの勝者が決まると作れます':'';
+// 決勝トーナメントには抽選がないので、抽選を含む内容は選べなくする
+function kindFor(){const top=!!blocks&&$('mvSc').value==='top';for(const o of $('mvKind').options)o.disabled=top&&(o.value==='all'||o.value==='draw');if($('mvKind').selectedOptions[0]?.disabled)$('mvKind').value='win'}
+$('mvSc').onchange=kindFor;
+const shotLabel=()=>$('shot').textContent=blocks&&$('shotSc').value?($('shotSc').value==='top'?'決勝トーナメントの表を撮る':'ブロックの表を撮る'):'今の画面を撮る';$('shotSc').onchange=shotLabel;
 $('blkMode').onchange=()=>{if($('blkMode').value==='free')blkFree=blocks?blocks.map(b=>b.size):even(balls.length,Math.min(2,kMax(balls.length)));blkChange()};
 for(const k of['blkNum','blkPer','blkWho'])$(k).onchange=()=>{const e=$(k);if(e.type==='number')e.value=Math.max(+e.min,Math.min(+e.max,Math.round(e.value)||+e.defaultValue));blkChange()};
 $('blkAdd').onclick=()=>{const a=blocks?blocks.map(b=>b.size):[balls.length],i=a.lastIndexOf(Math.max(...a));a.splice(i,1,Math.ceil(a[i]/2),Math.floor(a[i]/2));blkFree=a;blkChange();saveSet()};
