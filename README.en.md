@@ -2,52 +2,68 @@
 
 [日本語](README.md)
 
-A browser tool that draws the matchups for a tournament and records the results on the bracket. It can also switch to a “Group draw”, which simply splits players into groups.
+A draw tool that runs in your browser.
+
+- **Tournament** — Draws the matchups and records the results on the bracket
+- **Group draw** — Splits players into groups
 
 ## Screens
 
-**Draw** — Whoever is drawn from the drum turns into a ball and drops into a slot on the bracket.
+**Draw** — Whoever is drawn turns into a ball and drops into a slot on the bracket
 
 ![A draw in progress](docs/en/images/draw.png)
 
-**Matchup overview** — Once the draw is complete, every matchup is laid out in boxes. With blocks, slide sideways to switch between them.
+[Video: drawing the matchups (20 s)](docs/en/videos/draw.mp4 ':include :type=video controls width=100%')
+
+**Matchup overview** — Shows every matchup once the draw is complete. Slide sideways to switch blocks
 
 ![Matchups laid out by block](docs/en/images/board.png)
 
-**Matches** — Click the winner to record the result.
+**Matches** — Click the winner to record the result
 
 ![The match screen](docs/en/images/match.png)
 
-**Group draw** — Splits players into groups. Choose the top players of each group and they move on to the next groups.
-
-**Podium** — When few players remain in a group draw, you can rank all of them. Start from 1st place, or start from last place and reveal 1st at the end.
-
-![Everyone ranked on the podium](docs/en/images/podium.png)
-
-[Video: drawing the matchups (20 s)](docs/en/videos/draw.mp4 ':include :type=video controls width=100%')
-
 [Video: recording results and showing the preview (22 s)](docs/en/videos/match.mp4 ':include :type=video controls width=100%')
+
+**Group draw** — Choose the top players of each group to move them on to the next groups
 
 [Video: from groups to the podium (39 s)](docs/en/videos/group.mp4 ':include :type=video controls width=100%')
 
+**Podium** — When few players remain in a group draw, rank them all. You can start from last place and reveal 1st at the end
+
+![Everyone ranked on the podium](docs/en/images/podium.png)
+
 ## How to use
 
-Open it in a browser. There is nothing to install for the tool itself. See [Getting started](docs/en/install.md) for how to get the files with Git and open the sample page, and the [Manual](docs/en/manual.md) for how to use it.
+Just open it in a browser. There is nothing to install for the tool itself.
+
+- [Getting started](docs/en/install.md) — Getting the files and opening the sample page
+- [Manual](docs/en/manual.md) — How to use it
 
 | Page | Purpose |
 |---|---|
 | `index.html` | For real use |
-| `sample.html` | For trying things out. It has an “Add sample images” button; everything else is the same |
+| `sample.html` | For trying it out. Has an “Add sample images” button; otherwise the same |
 
-The tool opens in Japanese if your browser is set to Japanese, and in English otherwise. Use the “日本語” / “English” button at the top of the control panel to switch. To link to the English version directly, add `?lang=en` to the address.
+Language:
+
+- Opens in Japanese if your browser is set to Japanese, otherwise in English
+- Switch with “日本語” / “English” at the top of the control panel
+- To link directly to the English version, add `?lang=en` to the address
 
 ## Fairness
 
-- **Everyone has the same chance** — Both the player drawn and the slot they go to are decided by the browser's cryptographic random numbers (`crypto.getRandomValues`). The order on the drum and the movement of the ball do not affect the result
-- **Manual changes are visible** — Players put in a slot without a draw (placed by hand) are marked with ＊, in videos and screenshots too. If a drawn player is removed, the number of redraws is shown in the same way. Neither can be hidden
+- **Everyone has the same chance** — Both the player drawn and the slot they go to are decided by the browser's cryptographic random numbers (`crypto.getRandomValues`). The order on the drum and the ball's movement do not matter
+- **Manual changes are visible** — These marks also appear in videos and screenshots. Neither can be hidden
+  - ＊: a player put in a slot without a draw (placed by hand)
+  - Redraws: how many times a drawn player was removed
 - **Anyone can check how it works** — The source code is public, so anyone can read how the draw is done
 
-When you use the tool for an event, telling participants the tool name, its license, and that you use it unmodified helps them see the draw as fair. This is only your own statement, however, and does not prove fairness. For sample wording and other useful steps, see “Telling people the draw is fair” in the [Manual](docs/en/manual.md).
+When you use it for an event:
+
+- Telling participants the tool name, its license, and that you have not modified it helps them see the draw as fair
+- This is only your own statement and does not prove fairness
+- For sample wording and other useful steps, see “Telling people the draw is fair” in the [Manual](docs/en/manual.md)
 
 ## License
 
@@ -60,10 +76,13 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 
 ### Bundled component
 
-`index.html` includes the following component, unmodified, for exporting videos. It is covered by its own license (the full text is in `index.html`).
+`index.html` includes this component, unmodified, for exporting videos.
 
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 — MIT License, Copyright (c) 2023 Vanilagy
+  - Covered by its own license (full text in `index.html`)
 
 ### Sample images
 
-The pictures in `samples.js` are cropped from images of works that the Cleveland Museum of Art has released under CC0 (public domain). They are not covered by the licenses above and are free to use. The works are listed in [Sample image credits](docs/samples.md) (Japanese page; titles and artists are in English).
+- The pictures in `samples.js` are cropped from images of works released under CC0 (public domain) by the Cleveland Museum of Art
+- Not covered by the licenses above, and free to use
+- The works are listed in [Sample image credits](docs/samples.md) (Japanese page; titles and artists are in English)

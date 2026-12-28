@@ -2,19 +2,20 @@
 
 [English](en/install.md)
 
-ツールを自分のパソコンに入れて、サンプルページを開くまでの手順です。Git でファイル一式を受け取り、ブラウザで開きます。
+Git でファイル一式を受け取り、サンプルページをブラウザで開くまでの手順です。
 
-ターミナル（Windows は PowerShell）を開き、上から順に進めてください。
+ターミナル（Windows は PowerShell）を開き、上から順に進めます。
 
 ## 1. Git を入れる
 
-先に、もう入っているか確かめます。
+もう入っているか確かめます。
 
 ```sh
 git --version
 ```
 
-`git version 2.…` のように出たら、「2. ファイル一式を受け取る」へ進みます。出なければ、お使いの環境に合わせて入れます。
+- `git version 2.…` のように出たら、「2. ファイル一式を受け取る」へ
+- 出なければ、次のうち自分の環境の方法で入れる
 
 **Mac**
 
@@ -22,7 +23,7 @@ git --version
 xcode-select --install
 ```
 
-出てきた画面で「インストール」を押し、終わるまで待ちます。
+出てきた画面で「インストール」を押し、終わるまで待つ。
 
 **Windows**
 
@@ -30,7 +31,7 @@ xcode-select --install
 winget install --id Git.Git -e --source winget
 ```
 
-`winget` が使えないときは、[Git の公式サイト](https://git-scm.com/downloads)から入れてください。
+`winget` が使えないときは、[Git の公式サイト](https://git-scm.com/downloads)から入れる。
 
 **Linux（Ubuntu・Debian）**
 
@@ -39,7 +40,10 @@ sudo apt update
 sudo apt install git
 ```
 
-終わったらターミナルを開き直し、もう一度 `git --version` で版が出ることを確かめます。
+**入れ終わったら**
+
+- ターミナルを開き直す
+- もう一度 `git --version` を実行し、版が出ることを確かめる
 
 ## 2. ファイル一式を受け取る
 
@@ -48,7 +52,8 @@ git clone https://github.com/dice3d6/tournament.git
 cd tournament
 ```
 
-今いる場所に `tournament` フォルダができ、その中へ移ります。GitHub のアカウントは要りません。
+- 今いる場所に `tournament` フォルダができ、その中へ移る
+- GitHub のアカウントは要らない
 
 ## 3. サンプルページを開く
 
@@ -58,22 +63,23 @@ cd tournament
 | Windows | `start sample.html` |
 | Linux | `xdg-open sample.html` |
 
-`tournament` フォルダの `sample.html` をダブルクリックしても開けます。動画も作るときは、Chrome か Edge で開いてください。
+- `tournament` フォルダの `sample.html` をダブルクリックしても開ける
+- 動画も作るなら、Chrome か Edge で開く
 
-開いた直後は、見本の名前が入っています。そのまま試せます。
+見本の名前が入っているので、そのまま試せます。
 
-1. 「見本の画像を付ける」を押すと、参加者に絵が付きます
-2. 「ドラムを回す」を押すと、抽選が始まります
+1. 「見本の画像を付ける」を押す。参加者に絵が付く
+2. 「ドラムを回す」を押す。抽選が始まる
 
 ## 4. 本番で使う
 
-本番では `index.html` を同じように開きます。サンプルページとの違いは、「見本の画像を付ける」ボタンがないことだけです。
-
-操作は、[使い方](manual.md)を見てください。
+- `index.html` を同じように開く
+- サンプルページとの違いは、「見本の画像を付ける」ボタンがないことだけ
+- 操作の説明は[使い方](manual.md)
 
 ## 新しい版にする
 
-`tournament` フォルダの中で、次を実行します。
+`tournament` フォルダの中で実行します。
 
 ```sh
 git pull
