@@ -46,7 +46,6 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <div class="bar dr"><label>コマの縦横比 <select id="ratio" autocomplete="off"><option value="auto">自動</option><option value="1">1 : 1</option><option value="1.3333">4 : 3</option><option value="1.5">3 : 2</option><option value="1.7778">16 : 9</option><option value="2">2 : 1</option><option value="3">3 : 1</option><option value="free">自由</option></select></label><span id="ratioFree" hidden><label>横 <input type="number" id="ratioW" min="1" max="99" step="any" value="16" style="width:58px"></label> <label>縦 <input type="number" id="ratioH" min="1" max="99" step="any" value="9" style="width:58px"></label></span></div>
 <div class="bar dr"><button id="shuf" class="sub">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> 回すたびにシャッフル</label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> 自動シャッフル</label></div>
 <div class="bar dr"><label>対戦決定のクローズアップ <select id="duelLen" autocomplete="off"><option value="0">出さない</option><option value="2.5">短め</option><option value="4" selected>ふつう</option><option value="6">長め</option><option value="stop">停止（押すまで）</option></select></label></div>
-<div class="bar"><label><input type="checkbox" id="handMark" autocomplete="off" checked> 手動枠指定の人に ＊ を付ける</label></div>
 <div class="bar"><label>速さ <select id="speed"><option value=".6">ゆっくり</option><option value="1" selected>ふつう</option><option value="1.8">はやい</option><option value="3">とてもはやい</option></select></label><label><input type="checkbox" id="snd" checked> 音</label></div></section>
 <section class="lk"><h2>参加者</h2><div class="bar"><label>人数 <input type="number" id="num" min="2" max="64" value="64"></label><button id="add" class="sub">画像を追加</button><button id="addSample" class="sub">見本の画像を付ける</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <div id="picBox" hidden><p>玉になったときの切り抜き: ドラッグで位置、ホイールで大きさ、下の欄で名前を変えられます。 <button id="clearPics" class="sub" style="padding:4px 10px">画像をすべて外す</button></p><div id="pics"></div></div>
@@ -298,8 +297,8 @@ function fillPick(){
     for(const b of list){const e=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('span');e.className='sub';c.width=c.height=48;const g=c.getContext('2d');if(b.pic)g.drawImage(b.pic.mini,0,0,48,48);else{g.fillStyle=b.col;g.beginPath();g.arc(24,24,22,0,7);g.fill()}
       t.textContent=b.name+(b.hand?' ＊':'');e.title=b.st==='seat'?slotName([b.tl,b.ti]):'';e.append(c,t);e.onclick=()=>{const p=picking;closePick();putHand(b,p)};box.append(e)}}
   if(!box.childElementCount)box.textContent='当てはまる人がいません'}
-// 手動の人に付ける印。札や玉の右上に出す
-function star(b,x,y,w,h){if(!b.hand||!$('handMark').checked)return;const f=Math.max(13,Math.min(44,h*.36));cx.save();cx.font='bold '+f+FONT;cx.lineJoin='round';cx.lineWidth=f*.32;cx.strokeStyle=C.bg;cx.strokeText('＊',x+w/2-f*.12,y-h/2+f*.12);text('＊',x+w/2-f*.12,y-h/2+f*.12,f,C.gold);cx.restore()}
+// 手動枠指定の人に付ける印。札や玉の右上に出す。抽選で決まった人と見分けられるように、消す設定は設けない
+function star(b,x,y,w,h){if(!b.hand)return;const f=Math.max(13,Math.min(44,h*.36));cx.save();cx.font='bold '+f+FONT;cx.lineJoin='round';cx.lineWidth=f*.32;cx.strokeStyle=C.bg;cx.strokeText('＊',x+w/2-f*.12,y-h/2+f*.12);text('＊',x+w/2-f*.12,y-h/2+f*.12,f,C.gold);cx.restore()}
 // 行き先を 1 つ取る。「名簿の順に分ける」なら、その人のブロックの中から取る
 function takeDest(b){if(!blocks||$('blkWho').value!=='list')return dest.pop();let q=balls.indexOf(b),j=0;while(q>=blocks[j].size)q-=blocks[j++].size;return dest.splice(dest.findIndex(([l,i])=>blockAt(l,i)===blocks[j]),1)[0]}
 function stepDrum(dt){
@@ -1064,7 +1063,7 @@ function allButton(k){const as=[...$(k+'List').querySelectorAll('a')];if(as.leng
 $('shot').onclick=takeShot;$('mvOpen').onclick=()=>{$('movie').hidden=!$('movie').hidden;$('mvMsg').textContent=phase==='play'||phase==='end'?'':'抽選が終わると作れます（「残りを一気に決める」でも可）。動画では抽選を最初から見せます'};
 $('mvMode').onchange=()=>$('mode').value=$('mvMode').value;$('mvUnit').onchange=()=>unitNow=+$('mvUnit').value;$('mvShape').onchange=()=>{shapeNow=$('mvShape').value;if(view&&view.tour)setView(view)};$('mvPrev').onclick=preview;$('mvMake').onclick=makeMovie;$('mvPause').onclick=()=>{halt=!halt;$('mvPause').textContent=halt?'続ける':'一時停止'};$('mvStop').onclick=()=>stop=true;
 /* ---- 設定と参加者の名前を記憶する（配色と演出は、それぞれの所で保存している） ---- */
-const KEEP=['order','handMark','bgThin','blkMode','blkNum','blkPer','blkWho','drumType','lineN','ratio','ratioW','ratioH','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
+const KEEP=['order','bgThin','blkMode','blkNum','blkPer','blkWho','drumType','lineN','ratio','ratioW','ratioH','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
 const numeric=e=>e.type==='number'||e.type==='range';
 const firstOf=e=>e.type==='checkbox'?e.defaultChecked:numeric(e)?e.defaultValue:([...e.options].find(o=>o.defaultSelected)||e.options[0]).value;
 const okFor=(e,v)=>e.type==='checkbox'?typeof v==='boolean':numeric(e)?v!==''&&+v>=+e.min&&+v<=+e.max:[...e.options].some(o=>o.value===v);
