@@ -8,7 +8,7 @@
 
 ![抽選中の画面](docs/images/draw.png)
 
-[動画: 抽選して組み合わせを決める（18 秒）](docs/videos/draw.mp4 ':include :type=video controls width=100%')
+[動画: 抽選して組み合わせを決める（22 秒）](docs/videos/draw.mp4 ':include :type=video controls width=100%')
 
 **対戦** — 勝った方をクリックして、勝敗を記録します。
 
