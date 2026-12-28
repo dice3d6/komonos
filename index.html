@@ -955,8 +955,10 @@ function picFrom(src,find=true){const p={src};Object.assign(p,midOf(p));if(find)
 // 見本の画像: パブリックドメインの絵を、画像のない参加者に付ける。2 周目は左右を反転して、同じ絵を見分けられるようにする
 function samplePic(im,flip){
   const c=document.createElement('canvas'),w=c.width=im.naturalWidth,h=c.height=im.naturalHeight,g=c.getContext('2d');if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0);return c}
-// サンプルページ（sample.html から ?sample 付きで開く）のときだけ、見本の画像のボタンを出す。本番のページとの違いはこれだけ
+// サンプルページ（sample.html から ?sample 付きで開く）のときだけ、見本の画像のボタンを出す。操作できることの違いはこれだけ
 const SAMPLE=new URLSearchParams(location.search).has('sample');
+// 設定の記憶。サンプルページで試した内容が本番に残らないように、別々に記憶する
+const mem={key:k=>(SAMPLE?'sample-':'')+k,get:k=>localStorage.getItem(mem.key(k)),set:(k,v)=>localStorage.setItem(mem.key(k),v)};
 async function addSamples(){
   const a=lines(),todo=a.map((name,i)=>({name,i})).filter(q=>!pics.has(q.name));if(!todo.length){$('msg').textContent='画像のない参加者がいません';return}
   try{
@@ -1049,16 +1051,16 @@ for(const g in SETS){const h=document.createElement('div');h.className='chipHead
 $('bgAdd').onclick=()=>$('bgFile').click();$('bgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setBg(f)};$('bgDel').onclick=dropBg;$('bgThin').oninput=showBg;
 $('cSwap').onclick=()=>applyColors(C.fg,C.bg);
 function applyColors(bg,fg,save=true){setColors(bg,fg);showBg();if(balls)recolor();$('cBg').value=bg;$('cFg').value=fg;for(const b of chips)b.setAttribute('aria-pressed',b.dataset.c===bg+fg);
-  const c=contrast(bg,fg);$('cMsg').textContent=c<4.5?'文字が読みにくい組み合わせです':'';if(save)try{localStorage.setItem('tournament-colors',JSON.stringify([bg,fg]))}catch{}}
+  const c=contrast(bg,fg);$('cMsg').textContent=c<4.5?'文字が読みにくい組み合わせです':'';if(save)try{mem.set('tournament-colors',JSON.stringify([bg,fg]))}catch{}}
 $('cBg').oninput=$('cFg').oninput=()=>applyColors($('cBg').value,$('cFg').value);
-{let c=null;try{c=JSON.parse(localStorage.getItem('tournament-colors'))}catch{}const ok=v=>/^#[0-9a-f]{6}$/.test(v);applyColors(...(Array.isArray(c)&&c.every(ok)&&c.length===2?c:[BASE.bg,BASE.fg]),false)}
-{const e=$('fxSeq'),id='tournament-fx-seq';try{e.checked=localStorage.getItem(id)==='1'}catch{}e.onchange=()=>{try{localStorage.setItem(id,e.checked?'1':'0')}catch{}}}
-const fxBox=[];for(const[k,name]of FX){const e=document.createElement('input'),lb=document.createElement('label'),id='tournament-fx-'+k;let v=null;try{v=localStorage.getItem(id)}catch{}
+{let c=null;try{c=JSON.parse(mem.get('tournament-colors'))}catch{}const ok=v=>/^#[0-9a-f]{6}$/.test(v);applyColors(...(Array.isArray(c)&&c.every(ok)&&c.length===2?c:[BASE.bg,BASE.fg]),false)}
+{const e=$('fxSeq'),id='tournament-fx-seq';try{e.checked=mem.get(id)==='1'}catch{}e.onchange=()=>{try{mem.set(id,e.checked?'1':'0')}catch{}}}
+const fxBox=[];for(const[k,name]of FX){const e=document.createElement('input'),lb=document.createElement('label'),id='tournament-fx-'+k;let v=null;try{v=mem.get(id)}catch{}
   e.type='checkbox';e.id='fx-'+k;const first=k==='zap'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;fx[k]=e.checked=v?v==='1':first;fxBox.push({e,first});lb.append(e,' '+name);$('fxBar').insertBefore(lb,$('fxSeqL'));
-  e.onchange=()=>{fx[k]=e.checked;try{localStorage.setItem(id,e.checked?'1':'0')}catch{}}}
+  e.onchange=()=>{fx[k]=e.checked;try{mem.set(id,e.checked?'1':'0')}catch{}}}
 $('mPlay').onclick=()=>setView(null);$('mView').onclick=()=>{if(!view)setView({l:L,page:0,per:4,tour:tourOf(L,unitNow)})};
 // 操作パネルの開け閉め（P キー）。隠している間も、スペースキーでドラムを回せる
-function panel(on){$('panel').hidden=!on;$('open').hidden=on;try{localStorage.setItem('tournament-panel',on?'1':'0')}catch{}}
+function panel(on){$('panel').hidden=!on;$('open').hidden=on;try{mem.set('tournament-panel',on?'1':'0')}catch{}}
 // 小窓: Chrome では常に手前に出る小窓、使えないブラウザでは普通の別ウィンドウにパネルを移す
 let popped=null;
 async function pop(){
@@ -1072,7 +1074,7 @@ async function pop(){
 $('shuf').onclick=()=>{if(!busy&&canMix())mixDrum()};
 $('pop').onclick=pop;addEventListener('pagehide',()=>popped?.close());
 $('hide').onclick=()=>panel(false);$('open').onclick=()=>panel(true);
-{let v=null;try{v=localStorage.getItem('tournament-panel')}catch{}panel(v!=='0')}
+{let v=null;try{v=mem.get('tournament-panel')}catch{}panel(v!=='0')}
 both('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/TEXTAREA|SELECT/.test(e.target.tagName)||e.target.tagName==='INPUT'&&e.target.type!=='checkbox')return;
   if(e.key==='p'||e.key==='P'){if(!popped)panel($('panel').hidden)}
   else if((e.key==='f'||e.key==='F')&&!document.fullscreenElement)$('full').click();
@@ -1124,7 +1126,7 @@ const okFor=(e,v)=>e.type==='checkbox'?typeof v==='boolean':numeric(e)?v!==''&&+
 function loadSet(o){setTimeout(showBg);for(const k of KEEP){const e=$(k),v=okFor(e,o[k])?o[k]:firstOf(e);if(e.type==='checkbox')e.checked=v;else e.value=v}unitNow=[1,2,4,8,16].includes(o.unit)?o.unit:2;shapeNow=o.shape==='tree'?'tree':'box';blkFree=Array.isArray(o.blocks)?o.blocks.filter(v=>Number.isInteger(v)&&v>1&&v<65).slice(0,26):[]}
 const setNow=()=>{const o={unit:unitNow,shape:shapeNow,blocks:blkFree,names:lines()};for(const k of KEEP)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;return o};
 function saveSet(){
-  const o=setNow();try{localStorage.setItem(SET,JSON.stringify(o));if(new URLSearchParams(location.search).has('n'))history.replaceState(null,'',location.pathname+(SAMPLE?'?sample':''))}catch{}   // 変更した後は ?n= より記憶を優先する
+  const o=setNow();try{mem.set(SET,JSON.stringify(o));if(new URLSearchParams(location.search).has('n'))history.replaceState(null,'',location.pathname+(SAMPLE?'?sample':''))}catch{}   // 変更した後は ?n= より記憶を優先する
 }
 both('change',e=>{if(e.target.type!=='file')saveSet()});
 /* ---- セーブとロード: 参加者・画像・抽選と勝敗の記録・設定を 1 つのファイルにする ---- */
@@ -1184,7 +1186,7 @@ $('setReset').onclick=()=>{
   for(const{e,first}of fxBox){e.checked=first;e.onchange()}if(phase==='idle')reset();saveSet();$('setMsg').textContent='設定を初期値に戻しました。参加者と組み合わせはそのままです。'};
 $('namesReset').onclick=()=>{if(phase!=='idle'){$('msg').textContent='名前を戻すには、先に「最初から」を押してください';return}
   if(!confirm('参加者の名前を見本に戻します。画像も外れます。よろしいですか？'))return;pics.clear();$('names').value=NAMES.slice(0,balls.length).join('\n');showPics();refresh()};
-{let o=null;try{o=JSON.parse(localStorage.getItem(SET))}catch{}if(!o||typeof o!=='object')o={};loadSet(o);
+{let o=null;try{o=JSON.parse(mem.get(SET))}catch{}if(!o||typeof o!=='object')o={};loadSet(o);
   const n=Math.round(+new URLSearchParams(location.search).get('n')),a=Array.isArray(o.names)?o.names.filter(v=>typeof v==='string'):[];   // ?n=23 で人数を指定できる
   $('names').value=(!n&&a.length>1?a:NAMES.slice(0,Math.max(2,Math.min(64,n||64)))).join('\n');reset()}
 function loop(t){const raw=Math.min(.033,Math.max(0,(t-last)/1000));last=t;
