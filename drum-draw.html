@@ -61,28 +61,25 @@ if(!window.createDrum){say(J('drum.js を読み込めませんでした。drum-d
 const W=1200,H=620,VIEW=520,MAXN=512,FONT='px "Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif';   // VIEW: drum.js の寸法が前提にしている舞台の高さ
 const cv=$('c'),cx=cv.getContext('2d'),at={x:600,y:112,w:250,ih:66},C={};
 const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const set={};for(const k of['dir','lanes','line','roll','ratio','ratioW','ratioH'])Object.defineProperty(set,k,{get:()=>$(k).value});
 const kit=createDrum({at,W,set,rnd,snd,font:FONT});
 
 /* ---- 音（その場で合成） ---- */
 let ac=null,lastTick=0;
 function wake(){if(!$('snd').checked)return;try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
-function snd(kind){
-  if(!ac||ac.state!=='running'||!$('snd').checked)return;const t=ac.currentTime;
-  const tone=(f,d,g,type,s=0)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(g,t+s);a.gain.exponentialRampToValueAtTime(.0001,t+s+d);o.connect(a).connect(ac.destination);o.start(t+s);o.stop(t+s+d)};
-  if(kind==='tick'){if(t-lastTick<.035)return;lastTick=t;tone(1500,.025,.035,'square')}
-  if(kind==='win')[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.9:.22,.11,'triangle',i*.15))}
+function snd(){   // ドラムの目盛りの音だけ
+  if(!ac||ac.state!=='running'||!$('snd').checked)return;const t=ac.currentTime;if(t-lastTick<.035)return;lastTick=t;
+  const o=ac.createOscillator(),a=ac.createGain();o.type='square';o.frequency.value=1500;a.gain.setValueAtTime(.035,t);a.gain.exponentialRampToValueAtTime(.0001,t+.025);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.025)}
 
 /* ---- 参加者 ---- */
 const P0=J('参加者','Player '),pics=new Map();   // 名前 → 画像 {src, full}
 const lines=()=>$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,MAXN);
 const sampleNames=n=>Array.from({length:n},(_,i)=>P0+(i+1));
-let drum,win=null,go=false,clock=0,sparks=[];   // win: 当たって大きく出ている人 {b, t}、go: シャッフルが終わったら回す
+let drum,win=null,go=false,clock=0;   // win: 当たって大きく出ている人 {b, t}、go: シャッフルが終わったら回す
 function rebuild(){
   let a=lines();while(a.length<2)a.push(P0+(a.length+1));
   $('num').value=a.length;$('clearPics').hidden=!a.some(n=>pics.has(n));
-  at.ih=a.some(n=>pics.has(n))?108:66;win=null;go=false;sparks=[];
+  at.ih=a.some(n=>pics.has(n))?108:66;win=null;go=false;
   drum=kit.make(a.map((name,i)=>({name,pic:pics.get(name),col:`hsl(${Math.round(i*137.5)%360} 52% 40%)`})));
   say(J(a.length+' 人',a.length+' players'))}
 const makePic=src=>{const k=Math.min(1,640/Math.max(src.width,src.height)),full=document.createElement('canvas');full.width=Math.max(1,src.width*k);full.height=Math.max(1,src.height*k);const g=full.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,full.width,full.height);return{src,full}};
@@ -110,7 +107,7 @@ async function addSamples(){
 const WAIT=.35,GROW=.6;let loading=false;   // 止まった所を少し見せてから、大きくする
 const busy=()=>loading||go||drum.st==='spin'||!!win&&win.t<WAIT+GROW;
 function start(){
-  if(busy())return;wake();win=null;sparks=[];drum.pick=null;   // 当たった人もドラムに戻し、毎回全員から選ぶ
+  if(busy())return;wake();win=null;drum.pick=null;   // 当たった人もドラムに戻し、毎回全員から選ぶ
   go=true;if($('mixEach').checked)kit.mix(drum);else if(drum.st!=='idle')drum.st='idle';
   say(J('回しています','Spinning'))}
 function step(dt){
@@ -118,9 +115,7 @@ function step(dt){
   kit.idle(drum,dt,clock,$('mixAuto').checked&&!go&&!win&&drum.st==='idle');
   if(go&&drum.st==='idle'){go=false;kit.spin(drum,Math.floor(rnd()*drum.list.length),false)}   // 当たる確率は全員同じ
   const b=kit.step(drum,dt,clock);if(b)win={b,t:0};
-  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT){snd('win');say(J('当たり： ','Winner: ')+win.b.name);
-    if(!calm.matches)for(let i=0;i<150;i++)sparks.push({x:W/2,y:H*.45,vx:(rnd()-.5)*1500,vy:-150-rnd()*650,c:`hsl(${i*47%360} 70% 58%)`,t:0})}}
-  for(const s of sparks){s.t+=dt;s.vy+=700*dt;s.x+=s.vx*dt;s.y+=s.vy*dt}sparks=sparks.filter(s=>s.t<2.5)}
+  if(win){const a=win.t;win.t+=dt;if(a<WAIT&&win.t>=WAIT)say(J('当たり： ','Winner: ')+win.b.name)}}
 
 /* ---- 描画 ---- */
 const E=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
@@ -130,8 +125,7 @@ function draw(){
   const s=Math.min(w/W,h/H);cx.setTransform(s,0,0,s,(w-W*s)/2,(h-H*s)/2);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
   const z=kit.zoom(VIEW),cy=kit.slide()?H/2:H-VIEW/2-14;   // 縦は、帯の下端を舞台の下に寄せる
   cx.save();cx.translate(W/2,cy);cx.scale(z,z);cx.translate(-at.x,-at.y);kit.draw(cx,drum,C,clock);cx.restore();
-  if(win)drawWin(z,cy,w,h);
-  for(const q of sparks){cx.globalAlpha=Math.max(0,1-q.t/2.5);cx.fillStyle=q.c;cx.fillRect(q.x,q.y,10,10)}cx.globalAlpha=1}
+  if(win)drawWin(z,cy,w,h)}
 // 当たったコマが、その場から画面いっぱいに広がる。画像は縦横比を変えず、切り取らない
 function drawWin(z,cy,w,h){
   const b=win.b,q=kit.cell(),o=E((win.t-WAIT)/GROW),mid=(p,v)=>p+(v-p)*o,X=W/2,p=b.pic;
