@@ -30,6 +30,8 @@ textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-
   <div id="stage"><div class="layer" id="yt"><div id="ytp"></div></div><div class="layer" id="file"></div><div class="layer" id="rx"></div></div>
   <div id="panel">
     <a id="home" href="index.html">← 目次</a>
+    <div class="row" id="sampleRow"><button id="addS" type="button">見本を追加</button><span>動画 4 本とリアクション 3 つ</span></div>
+    <div id="sampleBox"><h2>見本の動画</h2><div class="list" id="samples"></div></div>
     <h2>この PC の動画</h2><div class="list" id="locals"></div>
     <div class="row"><button id="pickV" type="button">動画を選ぶ</button><button id="allow" type="button" hidden>前回のファイルを使う</button><button id="relink" type="button" hidden>見つからないファイルを選び直す</button></div>
     <h2>サードパーティの動画（YouTube・リンク）</h2><div class="list" id="videos"></div>
@@ -59,7 +61,11 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const say=t=>{el.msg.textContent=t||''};
 
 // ---- この PC の素材。中身は写さず、ファイルの場所への参照だけを覚える ----
-const isLocal=x=>x.src==='local',ordered=()=>[...st.videos.filter(isLocal),...st.videos.filter(x=>!isLocal(x))];
+const isLocal=x=>x.src==='local',isSample=x=>x.src==='sample',isLink=x=>!x.src,ordered=()=>[isSample,isLocal,isLink].flatMap(f=>st.videos.filter(f)); // 画面に並ぶ順
+// 見本。すべて自作で、samples/ に置く
+const SAMPLES={videos:[['opening.mp4','オープニング'],['soon.mp4','まもなく開始'],['countdown.mp4','カウントダウン'],['ending.mp4','エンディング']],reactions:[['congrats.webp','おめでとう'],['fireworks.webp','花火'],['hearts.webp','ハート']]};
+const sampleItems=k=>SAMPLES[k].map(([f,name])=>({src:'sample',kind:k==='videos'?'file':'image',url:'samples/'+f,name})),lacking=k=>sampleItems(k).filter(x=>!st[k].some(y=>isSample(y)&&y.url===x.url));
+function addSamples(){for(const k in SAMPLES)st[k].push(...lacking(k));st.locked=true;say();save();render()}
 const locals=()=>[...st.videos,...st.reactions].filter(isLocal),missing=new Set(); // missing: 場所がわからない素材の id
 const opened=new Map(),urlOf=x=>isLocal(x)?opened.get(x.id):x.url; // opened: id → 開いたファイルの URL
 const db=(mode,run)=>new Promise((ok,ng)=>{const o=indexedDB.open('video-switcher',1);o.onupgradeneeded=()=>o.result.createObjectStore('files');o.onerror=()=>ng(o.error);o.onsuccess=()=>{const t=o.result.transaction('files',mode),q=run(t.objectStore('files'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>{o.result.close();ng(t.error)}}});
@@ -264,6 +270,7 @@ function readData(o){
   const item=(x,toRx)=>{
     const kind=x?.kind,base={kind,name:str(x?.name)};if(!(toRx?['file','image']:['file','yt']).includes(kind))broken();
     if(x.src==='local'){if(kind==='yt')broken();return{...base,src:'local',id:str(x.id),...(x.file?{file:str(x.file)}:{})}}
+    if(x.src==='sample'){const f=sampleItems(toRx?'reactions':'videos').find(y=>y.url===x.url)||broken();return{...f,name:base.name}}
     if(kind==='yt'){if(!/^[\w-]{11}$/.test(x.id))broken();return{...base,id:x.id,start:Math.max(0,+x.start||0),auto:!!x.auto}}
     if(!/^https?:\/\//.test(x.url))broken();return{...base,url:x.url};
   };
@@ -299,11 +306,12 @@ function render(){
     d.append(b);
     if(it!==CRACKER){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',it.name+'を削除');x.onclick=async()=>{if(cur?.item===it||isLocal(it)&&rxOn)await stop();const a=num?st.videos:st.reactions;a.splice(a.indexOf(it),1);forget(it);save();render()};d.append(x)}
     return d}));
-  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(x=>!isLocal(x)),play,true);el.allow.hidden=!locals().some(x=>!opened.has(x.id)&&!missing.has(x.id));el.relink.hidden=!locals().some(x=>missing.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
+  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(isLink),play,true);fill(el.samples,all.filter(isSample),play,true);el.sampleBox.hidden=!all.some(isSample);el.sampleRow.hidden=!lacking('videos').length&&!lacking('reactions').length;el.allow.hidden=!locals().some(x=>!opened.has(x.id)&&!missing.has(x.id));el.relink.hidden=!locals().some(x=>missing.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
   preload();st.reactions.forEach(r=>{if(r.kind==='image'&&!isLocal(r))blobOf(r.url)});if(st.videos.some(x=>x.kind==='yt'))ytInit().catch(e=>say(e.message));
 }
 el.pickV.onclick=()=>addLocal(false);el.pickR.onclick=()=>addLocal(true);el.allow.onclick=()=>{say();reopen(locals(),true)};el.relink.onclick=async()=>relink(await pick(true));
 el.dataSave.onclick=dataSave;el.dataLoad.onclick=()=>el.dataFile.click();el.dataFile.onchange=()=>{const f=el.dataFile.files[0];el.dataFile.value='';if(f)dataLoad(f)};
+el.addS.onclick=addSamples;
 el.addV.onclick=()=>add(false);el.addR.onclick=()=>add(true);el.stop.onclick=stop;
 el.size.onchange=()=>{if(!st.locked){st.size=el.size.value;save()}render()};
 el.bg.oninput=()=>{st.bg=el.bg.value;el.stage.style.background=st.bg;save()};
@@ -318,5 +326,7 @@ el.pop.onclick=async()=>{
   w.document.head.append(document.querySelector('style').cloneNode(true));w.document.title=document.title;w.document.body.append(el.panel);el.home.hidden=true;w.addEventListener('keydown',keys);el.pop.textContent='元に戻す';
   w.addEventListener('pagehide',()=>{el.main.append(el.panel);el.home.hidden=false;el.pop.textContent='小窓に移す'});
 };
-render();reopen(locals(),false);
+// 目次の「見本で試す」から開いたとき。自分の一覧があれば、勝手には足さない
+if(new URLSearchParams(location.search).has('sample')&&!st.videos.length&&!st.reactions.length)addSamples();else render();
+reopen(locals(),false);
 </script></body></html>
