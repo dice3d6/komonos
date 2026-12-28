@@ -126,7 +126,7 @@ function reset(from){
   balls=names.map((name,i)=>({name,pic:from?from[i].pic:pics.get(name),col:from?from[i].col:pics.get(name)?.col||colorOf(i),x:DR.x,y:DR.y,a:0,st:'drum',lost:false,ox:0,ov:0,tr:[],open:0}));
   occ={};owner={};flash={};sparks=[];hist=[];log=[];duel=null;view=null;clock=0;phase='idle';drawn=0;track=null;held=0;sel=null;wait=false;gap=0;rush=false;M=0;rest=0;banner=null;layout();
   DR.ih=balls.some(b=>b.pic)?108:66;
-  drum={list:shuffle([...balls]),pos:0,st:'idle',pick:null};cam={x:DR.x,y:DR.y,z:drumZoom(),fade:0};
+  drum={list:shuffle([...balls]),pos:0,st:'idle',pick:null};cam={x:DR.x,y:drumY(),z:drumZoom(),fade:0};
   $('start').disabled=false;$('msg').textContent=n+' 人。「ドラムを回す」で、当たった人が玉になって落ちます';
 }
 // 抽選後の表: 上の回戦ほど玉を大きくし、残った高さは段の間に均等に配る
@@ -285,7 +285,7 @@ function step(dt){
 // 舞台のカメラ: ドラム → 玉を追う → はまる所を見届ける → ドラムへ戻る
 const showCard=()=>!view&&phase==='play'&&M>.7&&!balls.some(b=>b.st==='back')&&!!match();
 function stepCam(dt){
-  let x=DR.x,y=DR.y,z=drumZoom();const b=track;
+  let x=DR.x,y=drumY(),z=drumZoom();const b=track;
   if(b&&b.st!=='pop'){x=b.x;y=b.y;const v=b.st==='roll'?Math.abs(b.v):0;z=Math.min(5.4,38/rad(b))/(1+v/420);if(b.st==='seat')z*=1.1}
   else if(phase==='draw'&&rush&&!b){x=600;y=250;z=1}
   if(Math.hypot(x-cam.x,y-cam.y)*Math.min(z,cam.z)>900)Object.assign(cam,{x,y,z:z*.85,fade:1});
@@ -300,7 +300,7 @@ function ball(b,x,y,r,text=true){cx.save();cx.translate(x,y);cx.scale(r/R0,r/R0)
 // 横に流れるドラム: コマの大きさと比率は縦のドラムの中央のコマと同じ。帯が画面の端から端まで続き、中央の枠に止まった人が当たる
 const slide=()=>$('drumType').value==='slide',lineN=()=>slide()?+$('lineN').value:3,
   dk=()=>lineN()===3?1:W/1.5/lineN()/DR.w,   // コマの縮尺。5 人・7 人は、画面の幅にちょうど並ぶ大きさ
-  slideH=()=>(DR.ih>66?125:80)*dk(),drumZoom=()=>slide()?1.5:1.9,drumH=()=>slide()?slideH():DR.h;
+  slideH=()=>(DR.ih>66?125:80)*dk(),drumZoom=()=>slide()?1.5:1.9,drumY=()=>DR.y-(slide()?20:0),drumH=()=>slide()?slideH():DR.h;
 function drawSlide(){
   const{x,y}=DR,k=dk(),SW=DR.w*k,h=slideH(),t=y-h/2,m=cx.getTransform(),l=-m.e/m.a,w=cx.canvas.width/m.a,n=drum.list.length;
   cx.save();cx.beginPath();cx.rect(l,t,w,h);cx.fillStyle='#0b0f16';cx.fill();cx.clip();
@@ -341,7 +341,7 @@ function drawPop(b){if(b.pic){const t=Math.max(0,(b.t-.2)/.8);tile({...b,a:0},DR
   cx.globalAlpha=Math.max(0,e*1.6-.6);ball(b,DR.x,DR.y,R0);cx.globalAlpha=1}
 function rails(w,c){cx.lineWidth=w;cx.strokeStyle=c;cx.beginPath();
   for(let l=0;l<L;l++)for(let i=0;i<2**l;i++){if(l===L-1&&bye.has(i))continue;for(const d of[0,1]){const a=node(l,i),b=node(l+1,i*2+d);cx.moveTo(a.x,a.y);const y=bend(l+1,i*2+d);if(y)cx.lineTo(b.x,y);cx.lineTo(b.x,b.y)}}cx.stroke()}
-function stem(d,c){cx.fillStyle=c;const y0=DR.y+drumH()/2,a=R0*1.25+d,b=R*1.25+d;cx.beginPath();cx.moveTo(600-a,y0);cx.lineTo(600+a,y0);cx.lineTo(600+b,YS[0]);cx.lineTo(600-b,YS[0]);cx.fill()}
+function stem(d,c){if(slide())return;cx.fillStyle=c;const y0=DR.y+drumH()/2,a=R0*1.25+d,b=R*1.25+d;cx.beginPath();cx.moveTo(600-a,y0);cx.lineTo(600+a,y0);cx.lineTo(600+b,YS[0]);cx.lineTo(600-b,YS[0]);cx.fill()}
 function label(b,p){const sp=CW,f=Math.max(11,Math.min(17,sp*.66)),y=p.y+R*1.4+4;cx.fillStyle=b.lost?C.dim:C.fg;cx.font='bold '+f+FONT;
   if(sp>60){cx.fillText(b.name,p.x,y+f*.7,sp-6);return}
   const tail=b.name.match(/^([^\x21-\x7e]+?)(\d{1,2})$/);   // 末尾の 1〜2 桁の番号は縦書きの中で横に並べる
