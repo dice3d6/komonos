@@ -364,12 +364,12 @@ A draw with just the drum. The winner fills the whole screen.
 
 1. Under “Players”, write one name per line (2 to 512 players)
 2. Press “Spin the drum” or the space bar
-3. Spin again to pick the next one
+3. Click the screen or press Esc to close the enlarged winner. You can also just spin again
 
 ![The Drum Draw screen](images/drum_draw.jpg)
 
 - By default every spin picks from everyone, so the same player can win again
-- With “Remove winners from the drum” on, a winner leaves the drum at the next spin
+- With “Remove winners from the drum” on, a winner leaves the drum when you close the result or spin again
   - “Put everyone back”, turning the setting off, or reopening the page returns everyone
 - There is no list of past winners, no video export and no saving to a file
 - An image goes to the player with the same name as its file; if there is none, a player is added
