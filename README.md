@@ -2,6 +2,20 @@
 
 抽選で対戦の組み合わせを決め、トーナメント表で勝敗を記録するブラウザツール。
 
+## 画面
+
+**抽選** — ドラムで当たった人が玉になり、トーナメント表の枠に入ります。
+
+![抽選中の画面](docs/images/draw.png)
+
+[動画: 抽選して組み合わせを決める（18 秒）](docs/videos/draw.mp4 ':include :type=video controls width=100%')
+
+**対戦** — 勝った方をクリックして、勝敗を記録します。
+
+![対戦カードの画面](docs/images/match.png)
+
+[動画: 勝敗を記録して、プレビューで見せる（22 秒）](docs/videos/match.mp4 ':include :type=video controls width=100%')
+
 ## 使い方
 
 ブラウザで開くと使えます。ツール自体のインストールは要りません。Git を入れてファイル一式を受け取り、サンプルページを開くまでの手順は[導入方法](docs/install.md)、操作の説明は[使い方](docs/manual.md)にあります。
