@@ -64,6 +64,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <button id="mvPrev" class="sub">画面で確認</button><button id="mvMake">動画を作る</button></div>
 <div class="bar"><button id="mvPause" class="sub" style="margin-top:8px" hidden>一時停止</button><button id="mvStop" class="sub" style="margin-top:8px" hidden>停止</button></div>
 <progress id="mvBar" max="1" value="0" hidden></progress><p id="mvMsg" role="status"></p><video id="mvOut" controls playsinline hidden></video><a id="mvDl" hidden>ダウンロード</a><div id="mvList"></div></div></section>
+<section class="lk"><h2>セーブ・ロード</h2><div class="bar"><button id="dataSave" class="sub">ファイルにセーブ</button><button id="dataLoad" class="sub">ファイルからロード</button><input type="file" id="dataFile" accept=".json,application/json" hidden></div><p id="dataMsg" role="status" style="margin:8px 0 0;font-size:12px;line-height:1.6">参加者・画像・組み合わせ・勝敗・設定を 1 つのファイルに残します。抽選や対戦の途中でもセーブできます。</p></section>
 <section class="lk"><h2>設定</h2><p id="setMsg" role="status" style="margin:0 0 8px;font-size:12px;line-height:1.6">設定と参加者の名前は、このブラウザに記憶します。画像は記憶しません。</p><button id="setReset" class="sub">設定を初期値に戻す</button></section>
 </aside>
 <script>
@@ -279,9 +280,11 @@ function match(){   // いま対戦カードに出す 2 人
   return m&&[m,ready(m)];
 }
 function win(b,group){const o=ready(b);if(!o)return;const g=group||[];if(!g.length){hist.push(g);track=null;snd('win')}
-  const rec={b,o,l:b.l,i:b.i,to:target(b.l,b.i)};g.push(rec);o.lost=true;sel=null;delete occ[key(b.l,b.i)];
-  const p=[{x:b.x,y:b.y}];for(let k=b.l,i=b.i,x=b.x;k>rec.to[0];k--){i>>=1;const q=node(k-1,i);p.push({x,y:YS[k-1]},q);x=q.x}b.to=rec.to;if(b.l===1)p.push({x:W/2,y:YS[0]-40});   // 優勝の席は、決勝の線の上
-  b.path=rec.path=mkPath(p);b.st='climb';b.t=0;b.s=0}
+  const rec=recOf(b,o);g.push(rec);o.lost=true;sel=null;delete occ[key(b.l,b.i)];b.to=rec.to;b.path=rec.path;b.st='climb';b.t=0;b.s=0}
+// 勝ち 1 つの記録。取り消しのときに、同じ道を戻る
+function recOf(b,o){const rec={b,o,l:b.l,i:b.i,to:target(b.l,b.i)};
+  const p=[{x:b.x,y:b.y}];for(let k=b.l,i=b.i,x=b.x;k>rec.to[0];k--){i>>=1;const q=node(k-1,i);p.push({x,y:YS[k-1]},q);x=q.x}if(b.l===1)p.push({x:W/2,y:YS[0]-40});   // 優勝の席は、決勝の線の上
+  rec.path=mkPath(p);return rec}
 function autoStep(){const g=[];for(const b of balls.filter(b=>!(b.i&1)&&ready(b)))win(rnd()<.5?b:ready(b),g)}
 const canUndo=()=>hist.length>0&&!balls.some(b=>b.st==='back');
 function undo(){if(!canUndo())return;const g=hist.pop();
@@ -876,7 +879,7 @@ function showPics(){
 $('add').onclick=()=>$('file').click();$('addSample').onclick=addSamples;$('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('clearPics').onclick=()=>{const a=lines().filter(n=>!pics.has(n));pics.clear();$('names').value=(a.length>1?a:NAMES).join('\n');showPics();refresh()};
 both('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});both('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
-both('drop',e=>{e.preventDefault();document.body.classList.remove('drag');if(!busy)addFiles(e.dataTransfer.files)});
+both('drop',e=>{e.preventDefault();document.body.classList.remove('drag');if(busy)return;const fs=[...e.dataTransfer.files],d=fs.find(f=>/\.json$/i.test(f.name));if(d)loadData(d);else addFiles(fs)});
 
 /* ---- 操作 ---- */
 const pos=e=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/W,r.height/H);return{x:(e.clientX-r.left-(r.width-W*k)/2)/k,y:(e.clientY-r.top-(r.height-H*k)/2)/k}};
@@ -985,11 +988,62 @@ const numeric=e=>e.type==='number'||e.type==='range';
 const firstOf=e=>e.type==='checkbox'?e.defaultChecked:numeric(e)?e.defaultValue:([...e.options].find(o=>o.defaultSelected)||e.options[0]).value;
 const okFor=(e,v)=>e.type==='checkbox'?typeof v==='boolean':numeric(e)?v!==''&&+v>=+e.min&&+v<=+e.max:[...e.options].some(o=>o.value===v);
 function loadSet(o){setTimeout(showBg);for(const k of KEEP){const e=$(k),v=okFor(e,o[k])?o[k]:firstOf(e);if(e.type==='checkbox')e.checked=v;else e.value=v}unitNow=[1,2,4,8,16].includes(o.unit)?o.unit:2;shapeNow=o.shape==='tree'?'tree':'box';blkFree=Array.isArray(o.blocks)?o.blocks.filter(v=>Number.isInteger(v)&&v>1&&v<65).slice(0,26):[]}
+const setNow=()=>{const o={unit:unitNow,shape:shapeNow,blocks:blkFree,names:lines()};for(const k of KEEP)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;return o};
 function saveSet(){
-  const o={unit:unitNow,shape:shapeNow,blocks:blkFree,names:lines()};for(const k of KEEP)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;
-  try{localStorage.setItem(SET,JSON.stringify(o));if(location.search)history.replaceState(null,'',location.pathname)}catch{}   // 変更した後は ?n= より記憶を優先する
+  const o=setNow();try{localStorage.setItem(SET,JSON.stringify(o));if(location.search)history.replaceState(null,'',location.pathname)}catch{}   // 変更した後は ?n= より記憶を優先する
 }
 both('change',e=>{if(e.target.type!=='file')saveSet()});
+/* ---- セーブとロード: 参加者・画像・抽選と勝敗の記録・設定を 1 つのファイルにする ---- */
+const picOut=c=>c.toDataURL('image/webp',.9);   // 透明な部分も残る形式
+const fxNow=()=>({seq:$('fxSeq').checked,on:FX.map(([k])=>k).filter(k=>fx[k])});
+// 抽選中の玉は「はまった」、勝ち上がり中の人は「勝った」として記録する
+const dataNow=()=>({app:'tournament',version:1,savedAt:new Date().toISOString(),names:balls.map(b=>b.name),sizes:blocks?blocks.map(b=>b.size):[balls.length],
+  draws:log.map(d=>[d.b,...d.to]),wins:hist.map(g=>g.map(c=>balls.indexOf(c.b))),settings:setNow(),colors:[C.bg,C.fg],fx:fxNow()});
+async function saveData(){
+  const say=t=>$('dataMsg').textContent=t,o=dataNow(),ps=[...pics],bg=bgPic,name=`tournament_${stamp()}.json`;say('セーブしています…');
+  try{o.pics=[];for(const[n,p]of ps){o.pics.push({name:n,src:picOut(p.src),zoom:p.zoom,cx:p.cx,cy:p.cy,hs:p.hs});await new Promise(k=>setTimeout(k))}if(bg)o.bg=picOut(bg);
+    const blob=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    say(`セーブしました（${name}、${blob.size<1e5?Math.ceil(blob.size/1024)+' KB':(blob.size/1048576).toFixed(1)+' MB'}）。${stateText()}`);return blob}
+  catch(e){say('セーブできませんでした： '+(e?.message||e))}}
+const stateText=()=>phase==='end'?'優勝まで決まっています。':phase==='play'?`組み合わせは決定済み、対戦は ${hist.flat().length} / ${balls.length-1} 試合です。`:log.length?`抽選は ${log.length} / ${balls.length} 人目までです。`:'抽選はまだ始めていません。';
+const loadImg=async u=>{if(typeof u!=='string'||!u.startsWith('data:image/'))throw new Error('画像のデータが壊れています');const im=new Image();im.src=u;try{await im.decode()}catch{throw new Error('画像のデータが壊れています')}const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return c};
+const broken=t=>{throw new Error(t)};
+// 記録した抽選と勝敗を置き直す。残りの行き先は、改めて公平に決める
+function resume(o){
+  const n=balls.length,seen=new Set(),used=new Set(),bad=()=>broken('組み合わせの記録が壊れています');
+  for(const[k,l,i]of o.draws){const b=balls[k],p=key(l,i);if(!b||seen.has(k)||used.has(p)||!isLeaf(l,i))bad();seen.add(k);used.add(p);
+    const q=node(l,i);Object.assign(b,{tl:l,ti:i,l,i,st:'seat',x:q.x,y:q.y});occ[p]=owner[p]=b;log.push({b:k,to:[l,i]})}
+  drawn=log.length;dest=dest.filter(([l,i])=>!used.has(key(l,i)));drum.list=drum.list.filter(b=>b.st==='drum');
+  phase=!drawn?'idle':drawn<n?'draw':'play';wait=phase==='draw';if(o.wins.length&&phase!=='play')bad();
+  for(const g of o.wins){const h=[];for(const k of g){const b=balls[k],e=b&&ready(b);if(!e)bad();const c=recOf(b,e);h.push(c);e.lost=true;delete occ[key(b.l,b.i)];const[l,i]=c.to,q=node(l,i);Object.assign(b,{l,i,x:q.x,y:q.y});occ[key(l,i)]=b}if(!h.length)bad();hist.push(h)}
+  if(phase==='play'){M=1;rest=2;for(const b of balls)b.open=1;if(occ[key(0,0)])phase='end'}
+}
+async function loadData(file){
+  const say=t=>$('dataMsg').textContent=t;let o;say('ロードしています…');
+  try{
+    try{o=JSON.parse(await file.text())}catch{broken('このツールでセーブしたファイルではありません')}
+    if(o?.app!=='tournament')broken('このツールでセーブしたファイルではありません');if(o.version!==1)broken('新しい版のツールでセーブしたファイルです');
+    const names=o.names,ints=a=>Array.isArray(a)&&a.every(Number.isInteger);
+    if(!Array.isArray(names)||names.length<2||names.length>64||names.some(v=>typeof v!=='string'||!v.trim()||/\n/.test(v))||!ints(o.sizes)||!o.sizes.length||o.sizes.length>26||o.sizes.some(v=>v<2)||total(o.sizes)!==names.length||!Array.isArray(o.draws)||!o.draws.every(d=>ints(d)&&d.length===3)||!Array.isArray(o.wins)||!o.wins.every(ints)||!Array.isArray(o.pics))broken('ファイルの中身が壊れています');
+    const ps=[];for(const q of o.pics)ps.push([String(q.name),await loadImg(q.src),q]);let bg=null;if(o.bg)bg=await loadImg(o.bg);
+    if(busy)broken('再生中や動画を作っている間はロードできません');
+    if(phase!=='idle'&&!confirm('今の組み合わせと勝敗は、ロードした内容に置き換わります。よろしいですか？')){say('ロードをやめました');return false}
+    // 途中で壊れているとわかったら、元の状態に戻す
+    const back={g:grab(),set:setNow(),names:$('names').value,pics:[...pics],colors:[C.bg,C.fg],fx:fxNow(),bg:bgPic};
+    const put1=(set,col,f,list,text)=>{loadSet(set&&typeof set==='object'?set:{});const hex=v=>/^#[0-9a-f]{6}$/i.test(v);applyColors(...(Array.isArray(col)&&col.length===2&&col.every(hex)?col:[BASE.bg,BASE.fg]));
+      if(f&&Array.isArray(f.on)){$('fxSeq').checked=!!f.seq;$('fxSeq').onchange();for(const{e}of fxBox){e.checked=f.on.includes(e.id.slice(3));e.onchange()}}
+      pics.clear();for(const[k,p]of list){p.col=picColor(p.hs);pics.set(k,p)}$('names').value=text};
+    try{
+      put1(o.settings,o.colors,o.fx,ps.map(([k,c,q])=>{const p=picFrom(c);if([q.zoom,q.cx,q.cy].every(Number.isFinite)){p.zoom=clamp(q.zoom,1,6);p.cx=q.cx;p.cy=q.cy;bake(p)}
+        // 圧縮し直した画像から色を取り直すと、わずかなずれで玉の縁の明るさが変わることがあるので、元の色を使う
+        if(Array.isArray(q.hs)&&q.hs.length===2&&q.hs.every(Number.isFinite))p.hs=q.hs;return[k,p]}),names.join('\n'));
+      if(view)setView(null);reset(null,o.sizes);resume(o);
+    }catch(e){put1(back.set,back.colors,back.fx,back.pics,back.names);put(back.g);if(view)setView(view);showPics();showBlocks();throw e}
+    if(bg)await new Promise(k=>bg.toBlob(async b=>{await setBg(b);k()}));else dropBg();
+    showPics();showBlocks();saveSet();buttons();const t=stateText();say('ロードしました。'+t);
+    $('msg').textContent=phase==='end'?'優勝： '+occ[key(0,0)].name:phase==='play'?'続きから始められます。上の 2 人から、勝った方をクリック（← → キーでも可）':phase==='draw'?t+'「ドラムを回す」で続きから始めます':$('msg').textContent;return true;
+  }catch(e){say('ロードできませんでした： '+(e?.message||e));return false}}
+$('dataSave').onclick=saveData;$('dataLoad').onclick=()=>$('dataFile').click();$('dataFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadData(f)};
 $('setReset').onclick=()=>{
   loadSet({});dropBg();applyColors(BASE.bg,BASE.fg);$('fxSeq').checked=false;$('fxSeq').onchange();
   for(const{e,first}of fxBox){e.checked=first;e.onchange()}if(phase==='idle')reset();saveSet();$('setMsg').textContent='設定を初期値に戻しました。参加者と組み合わせはそのままです。'};
