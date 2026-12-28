@@ -7,8 +7,9 @@
 //   set  … 今の設定。dir（'slide' 横 / 'roll' 縦）・lanes（本数）・line / roll（横 / 縦で並べる人数）・ratio・ratioW・ratioH
 //   rnd  … 0 以上 1 未満の乱数、snd … 音を鳴らす合図（'tick'）、font … 文字の大きさの後ろに付ける書体
 //   W    … 舞台の幅、wrap … true なら、長い名前をコマの中で折り返す（なければ 1 行に縮める）
+//   even … true なら、縦の帯を当たりの枠の上下で同じ長さにする（なければ、上は画面の端まで続く）
 // コマにする人は {name, col, pic}。pic は画像がないときは空、あるときは {src, full}
-window.createDrum=({at,set,rnd,snd,font,W=1200,wrap=false})=>{
+window.createDrum=({at,set,rnd,snd,font,W=1200,wrap=false,even=false})=>{
   const LH=150;   // 縦に流れるドラムの、中央から下端までの長さ
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const slide=()=>set.dir==='slide',lineN=()=>+(slide()?set.line:set.roll);
@@ -80,16 +81,16 @@ window.createDrum=({at,set,rnd,snd,font,W=1200,wrap=false})=>{
       face(cx,b,X,Y,q0,sc,SW)}
     cx.globalAlpha=1;const g=cx.createLinearGradient(0,t,0,t+h);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=g;cx.fillRect(l,t,w,h);cx.restore();
     cx.fillStyle=C.frame;cx.fillRect(l,t-4,w,4);cx.fillRect(l,t+h,w,4)}
-  // 縦の帯。画面の上端から、中央の LH 下まで続く
+  // 縦の帯。画面の上端（even なら中央の LH 上）から、中央の LH 下まで続く
   function col(cx,d,C,now,xc,dir,off,sc,dim){
-    const{y}=at,q0=cell(),w=q0.w*sc,h=q0.h*sc,l=xc-w/2,m=cx.getTransform(),bot=y+LH,t=Math.min(y-LH,-m.f/m.d),n=d.list.length,c=d.pos+off,p=dir*(t-y)/h,q=dir*(bot-y)/h;
+    const{y}=at,q0=cell(),w=q0.w*sc,h=q0.h*sc,l=xc-w/2,m=cx.getTransform(),bot=y+LH,t=even?y-LH:Math.min(y-LH,-m.f/m.d),n=d.list.length,c=d.pos+off,p=dir*(t-y)/h,q=dir*(bot-y)/h;
     cx.save();cx.globalAlpha=1;cx.beginPath();cx.rect(l,t,w,bot-t);cx.fillStyle='#0b0f16';cx.fill();cx.clip();
     if(n)for(let i=Math.floor(c+Math.min(p,q));i<=Math.ceil(c+Math.max(p,q));i++){const b=d.list[((i%n)+n)%n],v=dir*(i-c)*h;if(b===d.pick)continue;
       const u=b.in?Math.min(1,Math.max(0,(now-b.in.t)/b.in.len)):1,X=xc+(u<1?b.in.d*w*(1-u)**2:0),Y=y+v;   // 入れ替わるコマは左右から差し込まれる
       cx.globalAlpha=dim||1-.4*Math.min(1,Math.abs(v)/h);cx.fillStyle=b.col;cx.fillRect(X-w/2,Y-h/2,w,h);cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(X-w/2,Y+h/2-2,w,2);
       face(cx,b,X,Y,q0,sc,w)}
     cx.globalAlpha=1;const g=cx.createLinearGradient(l,0,l+w,0);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.12,'rgba(0,0,0,0)');g.addColorStop(.88,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=g;cx.fillRect(l,t,w,bot-t);cx.restore();
-    cx.fillStyle=C.frame;cx.fillRect(l-4,t,4,bot-t);cx.fillRect(l+w,t,4,bot-t);cx.fillRect(l-4,bot,w+8,4)}
+    cx.fillStyle=C.frame;cx.fillRect(l-4,t,4,bot-t);cx.fillRect(l+w,t,4,bot-t);cx.fillRect(l-4,bot,w+8,4);if(even)cx.fillRect(l-4,t-4,w+8,4)}
   // 名前を幅 w・高さ h に収める折り返し。{lines, size, wide}（wide は 100px で書いたときの一番長い行の幅）を返す
   // 語の切れ目で分け、行の長さをそろえる。行を増やすのは、文字がはっきり大きくなるときだけ
   const LINE=1.18,memo=new Map(),seg=g=>window.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:g}):{segment:t=>[...t].map(segment=>({segment}))},words=seg('word'),chars=seg('grapheme');
