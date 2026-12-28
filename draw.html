@@ -139,7 +139,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));
 const key=(l,i)=>l+'-'+i,FONT='px "Hiragino Sans",sans-serif';
 // ドラムは drum.js の部品を使う。設定は操作パネルの欄から読む。誰を当てるか・当たった後にどうするかは、このファイルで決める
 if(!window.createDrum){$('msg').textContent=J('drum.js を読み込めませんでした。draw.html と同じ場所に置いてください','Could not load drum.js. Put it in the same folder as draw.html');throw new Error('drum.js')}
-const kit=createDrum({at:DR,W,rnd,font:FONT,snd:k=>snd(k),set:{get dir(){return $('drumType').value},get lanes(){return $('laneN').value},get line(){return $('lineN').value},get roll(){return $('rollN').value},get ratio(){return $('ratio').value},get ratioW(){return $('ratioW').value},get ratioH(){return $('ratioH').value}}}),{slide,cell,fit,aspect}=kit;
+const kit=createDrum({at:DR,W,rnd,font:FONT,wrap:true,snd:k=>snd(k),set:{get dir(){return $('drumType').value},get lanes(){return $('laneN').value},get line(){return $('lineN').value},get roll(){return $('rollN').value},get ratio(){return $('ratio').value},get ratioW(){return $('ratioW').value},get ratioH(){return $('ratioH').value}}}),{slide,cell,fit,aspect}=kit;
 let NX,CW,GAP,slots,L,R,YS,leafs,nodes,blocks,TT,sc,again,balls,occ,owner,flash,sparks,hist,phase,clock,dest,drum,drawn,cam,track,held,sel,wait,gap,rush,M,rest,TY,TR,banner,log,hub=null,view=null,rep=null,cap=null,busy=false,mute=false,last=0;
 // 表の形。ブロック（人数の並び）ごとの表を作り、その勝者で決勝トーナメントを組む。ブロックの頂点は、すべて TT 段目にそろえる。
 // 段 l の左から i 番目を (l,i) と書く。leafs は参加者が入る枠、nodes は枠と分かれ目の全部。空き枠は表全体に散らし、相手のいない人は次の段から始める
@@ -665,7 +665,7 @@ function tile(b,x,y,bw,bh,r,o){
 function dot(b,x,y,r){cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=b.col;cx.fill();if(b.pic)cx.drawImage(b.pic.mini,x-r,y-r,2*r,2*r)}
 function drawPop(b){const q=cell();if(b.pic){const t=Math.max(0,(b.t-.2)/.8);tile({...b,a:0},DR.x,DR.y,q.bw,q.bh,R0,1-t);return}
   const t=Math.max(0,(b.t-.25)/.75),e=t*t*(3-2*t),w=(q.w-8*q.w/DR.w)*(1-e)+2*R0*e,h=q.ph*(1-e)+2*R0*e,r=8+(Math.min(w,h)/2-8)*e;
-  if(e<1){cx.beginPath();cx.roundRect(DR.x-w/2,DR.y-h/2,w,h,r);cx.fillStyle=b.col;cx.fill();cx.lineWidth=3*(1-e)+.5;cx.strokeStyle=C.gold2;cx.stroke();cx.globalAlpha=1-e;cx.fillStyle='#fff';cx.font='bold '+q.font+FONT;if(b.pic)cx.drawImage(b.pic.tex,DR.x-34,DR.y-34,68,68);else cx.fillText(b.name,DR.x,DR.y,w-12)}
+  if(e<1){cx.beginPath();cx.roundRect(DR.x-w/2,DR.y-h/2,w,h,r);cx.fillStyle=b.col;cx.fill();cx.lineWidth=3*(1-e)+.5;cx.strokeStyle=C.gold2;cx.stroke();cx.globalAlpha=1-e;cx.fillStyle='#fff';const n=kit.label(cx,b,q);kit.write(cx,n,Math.min(n.size,h/n.lines.length/kit.LINE),DR.x,DR.y,w-12)}
   cx.globalAlpha=Math.max(0,e*1.6-.6);ball(b,DR.x,DR.y,R0);cx.globalAlpha=1}
 // トーナメント表の線。親の高さで横に開き、子の真上から下へ降りる
 function wires(){cx.beginPath();for(const[l,i]of nodes){if(!l)continue;const a=node(l-1,i>>1),c=node(l,i);cx.moveTo(a.x,YS[l-1]);cx.lineTo(c.x,YS[l-1]);cx.lineTo(c.x,c.y)}cx.stroke()}

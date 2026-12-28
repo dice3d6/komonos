@@ -107,7 +107,7 @@ window.createDrum=({at,set,rnd,snd,font,W=1200,wrap=false})=>{
         let lo=0,hi=one;for(let i=0;i<12;i++){const m=(lo+hi)/2;if(pack(m).length<=n)hi=m;else lo=m}   // n 行に収まる、一番短い幅
         const lines=pack(hi),wide=Math.max(...lines.map(len))||1,size=Math.min(max,100*w/wide,h/lines.length/LINE);if(size>best.size*1.08)best={lines,size,wide}}}
     cx.restore();if(memo.size>4000)memo.clear();memo.set(id,best);return best}
-  const write=(cx,{lines},size,x,y)=>{cx.font='bold '+size+font;lines.forEach((t,i)=>cx.fillText(t,x,y+(i-(lines.length-1)/2)*size*LINE))};
+  const write=(cx,{lines},size,x,y,max)=>{cx.font='bold '+size+font;lines.forEach((t,i)=>cx.fillText(t,x,y+(i-(lines.length-1)/2)*size*LINE,max))};
   const label=(cx,b,q=cell(),sc=1)=>layout(cx,b.name,(q.w-q.pad)*sc,q.h*.94*sc,q.font*sc);   // コマに書く名前の折り返し
   // コマの中身。画像は縦横比を変えずに収め、なければ名前を書く
   function face(cx,b,X,Y,q0,sc,w){
