@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動画スイッチャー（試作） - Komonos</title>
+<!-- YouTube は参照元のない埋め込みを止める（エラー 153）ので、必ず送る -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f7f2;color:#1c2b22;font:15px/1.6 'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif}
+#main{display:flex;flex-wrap:wrap;align-items:flex-start}
+/* OBS で切り取る範囲。左上に固定し、上に何も重ねない */
+#stage{position:relative;flex:none;overflow:hidden;background:#000}
+.layer{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .2s linear,visibility 0s .2s}
+.layer.on{opacity:1;visibility:visible;transition:opacity .2s linear}
+.layer>*{display:block;width:100%;height:100%;border:0;object-fit:contain}
+#panel{flex:1 1 300px;min-width:0;padding:14px 16px}
+#panel h2{margin:14px 0 6px;font-size:15px}#panel h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button,select,textarea{font:inherit;color:inherit}
+button{padding:5px 12px;border:1px solid #8aa394;border-radius:6px;background:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.list{display:grid;gap:6px}.item{display:flex;gap:4px}
+.item .go{flex:1;min-width:0;padding:10px 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold}
+.item .go.now{background:#23774a;color:#fff;border-color:#23774a}
+textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-radius:6px}
+#msg{min-height:1.6em;color:#a3341f;white-space:pre-line}#time{font-size:13px;color:#4d6356}
+:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+</style></head><body>
+<div id="main">
+  <div id="stage"><div class="layer" id="yt"><div id="ytp"></div></div><div class="layer" id="file"></div><div class="layer" id="rx"></div></div>
+  <div id="panel">
+    <h2>この PC の動画</h2><div class="list" id="locals"></div>
+    <div class="row"><button id="pickV" type="button">動画を選ぶ</button><button id="allow" type="button" hidden>前回のファイルを使う</button></div>
+    <h2>サードパーティの動画（YouTube・リンク）</h2><div class="list" id="videos"></div>
+    <div class="row"><button id="stop" type="button">止める（Esc）</button><label>音量 <input id="vol" type="range" min="0" max="100"></label></div>
+    <h2>リアクション</h2><div class="list" id="reactions"></div>
+    <div class="row"><button id="pickR" type="button">この PC の素材を選ぶ</button></div>
+    <div id="msg" role="status"></div><div id="time"></div>
+    <h2>サードパーティのリンクを追加</h2>
+    <textarea id="links" aria-label="リンク" placeholder="1 行に 1 つ。「名前 リンク」と書くと名前が付く&#10;YouTube / .mp4 / .webm / .gif / .webp / .png"></textarea>
+    <div class="row"><button id="addV" type="button">動画に追加</button><button id="addR" type="button">リアクションに追加</button></div>
+    <div class="row"><label>サイズ <select id="size"><option>1280×720</option><option>1920×1080</option><option>960×540</option></select></label><label>背景 <input id="bg" type="color"></label></div>
+    <div id="lockNote">サイズは、最初の動画や素材を読み込むと変更できなくなります。</div>
+    <div class="row"><button id="pop" type="button">小窓に移す</button><button id="clear" type="button">すべて消す</button></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id),el=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e])); // 小窓に移した後も同じ要素を指す
+const FADE=200,KEY='video-switcher-state',CRACKER={kind:'cracker',name:'クラッカー'},RX_MS=3000;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let st={size:'1280×720',locked:false,bg:'#000000',vol:80,videos:[],reactions:[]};
+try{st={...st,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+// この PC のファイルは、参照（ハンドル）を覚えられたものだけ残す
+const save=()=>{const keep=a=>a.filter(x=>!x.once);try{localStorage.setItem(KEY,JSON.stringify({...st,videos:keep(st.videos),reactions:keep(st.reactions)}))}catch{}};
+const say=t=>{el.msg.textContent=t||''};
+
+// ---- この PC の素材。中身は写さず、ファイルの場所への参照だけを覚える ----
+const isLocal=x=>x.src==='local',ordered=()=>[...st.videos.filter(isLocal),...st.videos.filter(x=>!isLocal(x))];
+const opened=new Map(),urlOf=x=>isLocal(x)?opened.get(x.id):x.url; // opened: id → 開いたファイルの URL
+const db=(mode,run)=>new Promise((ok,ng)=>{const o=indexedDB.open('video-switcher',1);o.onupgradeneeded=()=>o.result.createObjectStore('files');o.onerror=()=>ng(o.error);o.onsuccess=()=>{const t=o.result.transaction('files',mode),q=run(t.objectStore('files'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>{o.result.close();ng(t.error)}}});
+const fileKind=f=>/^image\//.test(f.type)?'image':/^video\//.test(f.type)||/\.(mp4|webm|m4v|mov)$/i.test(f.name)?'file':'';
+async function addLocal(toRx){
+  let got;
+  if(window.showOpenFilePicker){
+    try{got=await showOpenFilePicker({multiple:true,types:[{description:toRx?'画像・動画':'動画',accept:{'video/*':['.mp4','.webm','.m4v','.mov'],...(toRx?{'image/*':['.gif','.webp','.png','.jpg','.jpeg','.avif']}:{})}}]})}catch(e){if(e.name!=='AbortError')say(e.message);return}
+    got=await Promise.all(got.map(async h=>({h,f:await h.getFile()})));
+  }else got=await new Promise(ok=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=toRx?'video/*,image/*':'video/*';i.onchange=()=>ok([...i.files].map(f=>({f})));i.click()});
+  await takeFiles(got,toRx);
+}
+async function takeFiles(got,toRx){
+  const bad=[];let once=false;say();
+  for(const{h,f}of got){
+    const kind=fileKind(f);if(!kind||(!toRx&&kind==='image')){bad.push(f.name);continue}
+    const it={src:'local',kind,id:crypto.randomUUID(),name:f.name.replace(/\.\w+$/,'')};
+    try{if(!h)throw 0;await db('readwrite',d=>d.put(h,it.id))}catch{it.once=once=true}
+    opened.set(it.id,URL.createObjectURL(f));(toRx?st.reactions:st.videos).push(it);st.locked=true;
+  }
+  if(bad.length)say('使えないファイルです: '+bad.join('、'));else if(once)say('このブラウザはファイルの場所を覚えられないため、次に開いたときは選び直しが必要です。');
+  save();render();
+}
+// 開き直した後、許可が残っていればそのまま、なければ ask（ボタンを押したとき）で許可をもらって開く
+async function reopen(items,ask){
+  for(const it of items){
+    if(!isLocal(it)||opened.has(it.id))continue;
+    try{const h=await db('readonly',d=>d.get(it.id));if(!h)throw new Error('参照がありません');
+      const q={mode:'read'};if(await h.queryPermission(q)!=='granted'&&(!ask||await h.requestPermission(q)!=='granted'))continue;
+      opened.set(it.id,URL.createObjectURL(await h.getFile()))}
+    catch(e){if(ask||e.name==='NotFoundError')say('「'+it.name+'」を開けません。移動したか削除された可能性があります。× で消して選び直してください。')}
+  }
+  render();
+}
+async function ready(it){if(isLocal(it)&&!opened.has(it.id))await reopen([it],true);return !isLocal(it)||opened.has(it.id)}
+function forget(it){if(!isLocal(it))return;const u=opened.get(it.id);if(u){pool.delete(u);URL.revokeObjectURL(u);opened.delete(it.id)}db('readwrite',d=>d.delete(it.id)).catch(()=>{})}
+
+// ---- サードパーティ（リンク）の解析 ----
+function parse(line){
+  const m=line.match(/https?:\/\/\S+/);if(!m)return null;
+  let u;try{u=new URL(m[0])}catch{return null}
+  const name=line.replace(m[0],'').trim(),host=u.hostname.replace(/^(www|m|music)\./,'');
+  if(host==='youtu.be'||host==='youtube.com'||host==='youtube-nocookie.com'){
+    const id=host==='youtu.be'?u.pathname.slice(1).split('/')[0]:u.searchParams.get('v')||(u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)||[])[1];
+    if(!/^[\w-]{11}$/.test(id||''))return null;
+    const t=(u.searchParams.get('t')||u.searchParams.get('start')||'').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    return{kind:'yt',id,start:t?(+t[1]||0)*3600+(+t[2]||0)*60+(+t[3]||0):0,name:name||'YouTube '+id,auto:!name};
+  }
+  const ext=(u.pathname.match(/\.(\w+)$/)||[])[1]?.toLowerCase();
+  const kind=/^(mp4|webm|m4v|mov)$/.test(ext)?'file':/^(gif|webp|png|apng|jpe?g|avif)$/.test(ext)?'image':'';
+  if(!kind)return null;
+  let base=u.pathname.split('/').pop();try{base=decodeURIComponent(base)}catch{}
+  return{kind,url:u.href,name:name||base};
+}
+function add(toRx){
+  const bad=[];
+  for(const line of el.links.value.split('\n').map(s=>s.trim()).filter(Boolean)){
+    const it=parse(line);
+    if(!it||(toRx&&it.kind==='yt')){bad.push(line);continue}
+    (toRx||it.kind==='image'?st.reactions:st.videos).push(it);st.locked=true;
+  }
+  el.links.value=bad.join('\n');
+  say(bad.length?'読み込めないリンクが残っています。'+(toRx?'リアクションに YouTube は使えません。':'YouTube か、ファイルそのもののリンクを入れてください（共有ページのリンクは不可）。'):'');
+  save();render();
+}
+
+// ---- 動画の入れ物。YouTube とファイルを同じ形で扱う ----
+let ytReady=null,ytPlayer=null,ytPlaying=null;
+function ytInit(){
+  return ytReady??=new Promise((ok,ng)=>{
+    window.onYouTubeIframeAPIReady=()=>{ytPlayer=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{controls:0,rel:0,playsinline:1,disablekb:1,fs:0,iv_load_policy:3},events:{onReady:()=>ok(),onStateChange:e=>{
+      if(e.data===1){ytPlaying?.();ytPlaying=null;const c=cur,t=ytPlayer.getVideoData?.().title;if(c?.item.auto&&t&&ytPlayer.getVideoData().video_id===c.item.id){c.item.name=t;c.item.auto=false;save();render()}}
+      if(e.data===0&&cur?.item.kind==='yt')ended(cur)},onError:e=>{if(cur?.item.kind==='yt')failed(cur,({2:'リンクが正しくありません',5:'このブラウザでは再生できません',100:'削除されたか、非公開です',101:'埋め込みが許可されていません',150:'埋め込みが許可されていません',153:'公開先のページで開くと再生できます（ファイルを直接開くと、YouTube が再生を止めます）'})[e.data]||'エラー '+e.data)}}})};
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytReady=null;s.remove();ng(new Error('YouTube につながりません'))};document.head.append(s)});
+}
+const pool=new Map();
+function video(url){let v=pool.get(url);if(!v){v=document.createElement('video');v.playsInline=true;v.preload='metadata';v.src=url;v.addEventListener('ended',()=>{if(cur?.v===v&&rxNow?.node!==v)ended(cur)});pool.set(url,v)}return v}
+function preload(){const f=ordered().filter(x=>x.kind==='file'&&urlOf(x)),i=f.indexOf(cur?.item);f.forEach((x,n)=>{video(urlOf(x)).preload=n>=i&&n<=i+2?'auto':'metadata'});st.reactions.filter(x=>x.kind==='file'&&urlOf(x)).forEach(x=>{video(urlOf(x)).preload='auto'})}
+class Player{
+  constructor(item){this.item=item;this.hidden=true;this.v=item.kind==='file'?video(urlOf(item)):null;this.level=0;this.layer=this.v?el.file:el.yt}
+  setLevel(x){this.level=x;const n=x*st.vol/100;if(this.v)this.v.volume=n;else ytPlayer?.setVolume?.(Math.round(n*100))}
+  ramp(to){clearInterval(this.timer);const from=this.level,t0=performance.now();this.timer=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/FADE);this.setLevel(from+(to-from)*p);if(p===1)clearInterval(this.timer)},20)}
+  mute(){clearInterval(this.timer);this.setLevel(0)}
+  show(){this.layer.classList.add('on');this.hidden=false}
+  async out(){if(this.hidden)return;this.layer.classList.remove('on');this.ramp(0);await wait(FADE+20)}
+  // 動き出すまで待つ。ファイルは見えないまま始め、YouTube は規約に合わせて見せてから始める
+  async start(){
+    if(this.v){el.file.replaceChildren(this.v);this.mute();this.v.currentTime=0;await this.v.play()}
+    else{await ytInit();if(cur!==this)return;this.mute();this.show();const p=new Promise(r=>{ytPlaying=r});ytPlayer.loadVideoById({videoId:this.item.id,startSeconds:this.item.start});await p}
+  }
+  pause(){this.mute();this.hidden=true;if(this.v)this.v.pause();else ytPlayer?.pauseVideo?.()}
+  async resume(){this.mute();if(this.v)return this.v.play();this.show();const p=new Promise(r=>{ytPlaying=r});ytPlayer.playVideo();await p}
+  close(){this.mute();this.hidden=true;this.layer.classList.remove('on');if(this.v)this.v.pause();else{ytPlaying=null;ytPlayer?.stopVideo?.()}}
+}
+
+// ---- 切り替え。tok は最後に押した操作の番号で、古い操作は途中でやめる ----
+let cur=null,tok=0,rxOn=false,rxNow=null;
+function ended(p){if(p!==cur)return;p.close();cur=null;render()}
+function failed(p,why){if(p!==cur)return;p.close();cur=null;say('「'+p.item.name+'」を再生できません: '+why);render()}
+const reason=e=>e.name==='NotAllowedError'?'ブラウザが自動再生を止めました。本体の画面を 1 回クリックしてから、もう一度押してください':e.name==='NotSupportedError'?'動画を読み込めません':e.message;
+async function hideRx(){if(!rxOn)return;el.rx.classList.remove('on');await wait(FADE+20);}
+function endRx(){rxOn=false;rxNow?.stop();rxNow=null}
+async function clearStage(t){await Promise.all([hideRx(),cur?.out()]);if(t!==tok)return false;endRx();cur?.close();cur=null;return true}
+async function play(item){
+  if(!await ready(item))return;
+  const t=++tok,t0=performance.now();say();
+  if(!await clearStage(t))return;
+  const p=cur=new Player(item);render();preload();
+  try{await p.start()}catch(e){if(t===tok)failed(p,reason(e));return}
+  if(t!==tok||cur!==p)return;
+  el.time.textContent='押してから動き出すまで '+Math.round(performance.now()-t0)+' ミリ秒';
+  p.show();p.ramp(1);
+}
+async function stop(){const t=++tok;say();if(await clearStage(t))render()}
+async function react(r){
+  if(!await ready(r))return;
+  const t=++tok;say();
+  const made=makeRx(r).catch(e=>e);                        // フェードアウトの間に用意する
+  await Promise.all([hideRx(),cur?.out()]);if(t!==tok)return made.then(x=>x.stop?.());
+  cur?.pause();endRx();
+  const x=await made;if(t!==tok){x.stop?.();return}
+  if(x instanceof Error)say('「'+r.name+'」を表示できません: '+reason(x));
+  else{
+    rxOn=true;rxNow=x;el.rx.replaceChildren(x.node);el.rx.classList.add('on');x.go();
+    await x.nearEnd;if(t!==tok)return;
+  }
+  const p=cur,file=p?.v;let back=null;
+  if(file)back=p.resume().catch(e=>e);                     // ファイルは、見えないうちに動かしておく
+  await hideRx();if(t!==tok)return;endRx();
+  if(!p||p!==cur)return;
+  const err=await(back||p.resume());if(t!==tok||p!==cur)return;
+  if(err instanceof Error)return failed(p,reason(err));
+  p.show();p.ramp(1);
+}
+
+// ---- リアクション ----
+async function makeRx(r){
+  if(r.kind==='cracker')return cracker();
+  if(r.kind==='file'){
+    const v=video(urlOf(r));v.pause();v.currentTime=0;v.volume=st.vol/100;
+    let done;const nearEnd=new Promise(k=>{done=k});
+    v.ontimeupdate=()=>{if(v.duration-v.currentTime<FADE/1000+.1)done()};v.onended=v.onerror=()=>done();
+    return{node:v,nearEnd,go:()=>v.play().catch(e=>{say(reason(e));done()}),stop(){v.pause();v.ontimeupdate=v.onended=v.onerror=null}};
+  }
+  // GIF を頭から動かすため、取り出せるときは毎回新しい URL にする
+  const im=new Image(),b=isLocal(r)?await(await fetch(urlOf(r))).blob():await blobOf(r.url),own=b&&URL.createObjectURL(b);im.alt='';im.src=own||r.url;
+  try{await im.decode()}catch{if(own)URL.revokeObjectURL(own);throw new Error('画像を読み込めません')}
+  let k;const nearEnd=new Promise(f=>{k=f});
+  return{node:im,nearEnd,go:()=>setTimeout(k,RX_MS-FADE),stop(){if(own)URL.revokeObjectURL(own)}};
+}
+const blobs=new Map();
+function blobOf(url){if(!blobs.has(url))blobs.set(url,fetch(url).then(r=>r.ok?r.blob():null).catch(()=>{new Image().src=url;return null}));return blobs.get(url)}
+function cracker(){
+  const c=document.createElement('canvas'),[w,h]=dims(),g=c.getContext('2d'),u=h/720,ps=[],col=['#ff4d6d','#ffd23f','#3bceac','#4d9de0','#ff8c42','#c77dff','#fff'];
+  c.width=w;c.height=h;
+  const pop=(x,dir,at)=>{for(let i=0;i<110;i++){const a=(-62+(Math.random()-.5)*44)*Math.PI/180,s=(500+Math.random()*1000)*u;ps.push({x,y:h*1.02,vx:Math.cos(a)*s*dir,vy:Math.sin(a)*s,at:at+Math.random()*.06,w:(7+Math.random()*9)*u,h:(4+Math.random()*7)*u,r:Math.random()*6,vr:(Math.random()-.5)*14,f:Math.random()*6,c:col[i%col.length]})}};
+  pop(0,1,0);pop(w,-1,.12);pop(0,1,.75);pop(w,-1,.87);
+  let id,last=0,t0=0,k;const nearEnd=new Promise(f=>{k=f});
+  const draw=now=>{t0||=now;const t=(now-t0)/1000,dt=Math.min(.05,last?t-last:0);last=t;g.clearRect(0,0,w,h);
+    for(const p of ps){if(t<p.at)continue;const d=Math.exp(-1.5*dt);p.vx*=d;p.vy=p.vy*d+620*u*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
+      g.save();g.translate(p.x,p.y);g.rotate(p.r);g.scale(1,Math.cos(t*9+p.f));g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}
+    id=requestAnimationFrame(draw)};
+  return{node:c,nearEnd,go(){id=requestAnimationFrame(draw);setTimeout(k,RX_MS-FADE)},stop(){cancelAnimationFrame(id)}};
+}
+
+// ---- 画面 ----
+const dims=()=>st.size.split('×').map(Number);
+function render(){
+  const [w,h]=dims();el.stage.style.width=w+'px';el.stage.style.height=h+'px';el.stage.style.background=st.bg;
+  el.size.value=st.size;el.size.disabled=st.locked;el.bg.value=st.bg;el.vol.value=st.vol;
+  el.lockNote.textContent=st.locked?'サイズは確定済みです。変えるには「すべて消す」で最初からやり直します。':'サイズは、最初の動画や素材を読み込むと変更できなくなります。';
+  const all=ordered();
+  const fill=(box,items,run,num)=>box.replaceChildren(...items.map((it,i)=>{
+    const d=document.createElement('div'),b=document.createElement('button');d.className='item';b.type='button';b.className='go';b.textContent=(num&&all.indexOf(it)<9?all.indexOf(it)+1+'. ':'')+it.name;b.title=it.name;b.onclick=()=>run(it);
+    if(num){b.classList.toggle('now',cur?.item===it);b.setAttribute('aria-pressed',cur?.item===it)}
+    d.append(b);
+    if(it!==CRACKER){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',it.name+'を削除');x.onclick=async()=>{if(cur?.item===it||isLocal(it)&&rxOn)await stop();const a=num?st.videos:st.reactions;a.splice(a.indexOf(it),1);forget(it);save();render()};d.append(x)}
+    return d}));
+  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(x=>!isLocal(x)),play,true);el.allow.hidden=![...st.videos,...st.reactions].some(x=>isLocal(x)&&!opened.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
+  preload();st.reactions.forEach(r=>{if(r.kind==='image'&&!isLocal(r))blobOf(r.url)});if(st.videos.some(x=>x.kind==='yt'))ytInit().catch(e=>say(e.message));
+}
+el.pickV.onclick=()=>addLocal(false);el.pickR.onclick=()=>addLocal(true);el.allow.onclick=()=>{say();reopen([...st.videos,...st.reactions],true)};
+el.addV.onclick=()=>add(false);el.addR.onclick=()=>add(true);el.stop.onclick=stop;
+el.size.onchange=()=>{if(!st.locked){st.size=el.size.value;save()}render()};
+el.bg.oninput=()=>{st.bg=el.bg.value;el.stage.style.background=st.bg;save()};
+el.vol.oninput=()=>{st.vol=+el.vol.value;save();if(cur)cur.setLevel(cur.level);if(rxNow?.node.tagName==='VIDEO')rxNow.node.volume=st.vol/100};
+el.clear.onclick=async()=>{if(!el.clear.ownerDocument.defaultView.confirm('登録した動画と素材をすべて消して、サイズを選び直しますか？'))return;await stop();[...st.videos,...st.reactions].forEach(forget);st.videos=[];st.reactions=[];st.locked=false;save();render()};
+function keys(e){if(e.target.closest?.('textarea,select')||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;if(e.key==='Escape')stop();else if(/^[1-9]$/.test(e.key)&&ordered()[e.key-1])play(ordered()[e.key-1])}
+addEventListener('keydown',keys);
+el.pop.hidden=!('documentPictureInPicture'in window);
+el.pop.onclick=async()=>{
+  if(documentPictureInPicture.window){documentPictureInPicture.window.close();return}
+  const w=await documentPictureInPicture.requestWindow({width:380,height:640});
+  w.document.head.append(document.querySelector('style').cloneNode(true));w.document.title=document.title;w.document.body.append(el.panel);w.addEventListener('keydown',keys);el.pop.textContent='元に戻す';
+  w.addEventListener('pagehide',()=>{el.main.append(el.panel);el.pop.textContent='小窓に移す'});
+};
+render();reopen([...st.videos,...st.reactions],false);
+</script></body></html>
