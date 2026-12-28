@@ -20,6 +20,10 @@
 
 [動画: 勝敗を記録して、プレビューで見せる（22 秒）](docs/videos/match.mp4 ':include :type=video controls width=100%')
 
+**グループ抽選** — 参加者をグループに分けます。各グループの上位の人を選ぶと、その人たちで次のグループに進めます。
+
+[動画: グループ分けから表彰台まで（38 秒）](docs/videos/group.mp4 ':include :type=video controls width=100%')
+
 **表彰台** — グループ抽選で残りが少なくなると、全員に順位を付けられます。1 位からでも、最下位から付けて 1 位を最後に発表することもできます。
 
 ![表彰台で全員に順位を付けた画面](docs/images/podium.png)
