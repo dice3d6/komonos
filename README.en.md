@@ -24,13 +24,11 @@ A browser tool that draws the matchups for a tournament and records the results 
 
 ![Everyone ranked on the podium](docs/en/images/podium.png)
 
-**Videos** — These show the Japanese interface.
+[Video: drawing the matchups (20 s)](docs/en/videos/draw.mp4 ':include :type=video controls width=100%')
 
-[Video: drawing the matchups (22 s)](docs/videos/draw.mp4 ':include :type=video controls width=100%')
+[Video: recording results and showing the preview (22 s)](docs/en/videos/match.mp4 ':include :type=video controls width=100%')
 
-[Video: recording results and showing the preview (22 s)](docs/videos/match.mp4 ':include :type=video controls width=100%')
-
-[Video: from groups to the podium (38 s)](docs/videos/group.mp4 ':include :type=video controls width=100%')
+[Video: from groups to the podium (39 s)](docs/en/videos/group.mp4 ':include :type=video controls width=100%')
 
 ## How to use
 

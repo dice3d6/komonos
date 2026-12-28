@@ -17,9 +17,9 @@ To change the language, press “日本語” / “English” at the top of the 
 
 ![The screen right after opening](images/start.png)
 
-The left side is the view for the audience; the right side is the control panel. This video shows a draw from start to finish. The videos in this manual show the Japanese interface.
+The left side is the view for the audience; the right side is the control panel. This video shows a draw from start to finish.
 
-[Video: drawing the matchups (22 s)](../videos/draw.mp4 ':include :type=video controls width=100%')
+[Video: drawing the matchups (20 s)](videos/draw.mp4 ':include :type=video controls width=100%')
 
 In a hurry, use “Draw the rest at once” to skip the animation and finish the draw.
 
@@ -50,7 +50,7 @@ If the image contains a circle, that circle becomes the ball. It is searched for
 
 To choose it yourself, use “Player images”, which appears below the “Add images” button once images are added. Press “Ball area” for the player you want to change, and the full image opens.
 
-[Video: choosing the ball area (10 s)](../videos/crop.mp4 ':include :type=video controls width=100%')
+[Video: choosing the ball area (10 s)](videos/crop.mp4 ':include :type=video controls width=100%')
 
 | Action | Effect |
 |---|---|
@@ -134,10 +134,19 @@ With all blocks together, the limit is 26 blocks.
 
 ### Style
 
-| Style | What happens |
-|---|---|
-| Follow one by one | The camera follows each ball up close. Press “Spin the drum” for the next player, or turn on “Keep spinning” to continue automatically |
-| Rapid-fire | One press drops everyone in a row until all are placed |
+**Follow one by one**
+
+- Follows each ball up close until it lands
+- “Spin the drum” for the next player, or “Keep spinning” to continue automatically
+
+![Follow one by one: a single ball following the lines](images/style_one.jpg)
+
+**Rapid-fire**
+
+- One press drops everyone in a row
+- Good for many players or a short draw
+
+![Rapid-fire: several balls dropping one after another](images/style_rain.jpg)
 
 ### How the draw works
 
@@ -149,16 +158,45 @@ Unless there are 2, 4, 8, 16, 32 or 64 players, players without an opponent get 
 
 ### Order of the slots
 
-“Order” under “Run” chooses which slots are filled first. Whichever you choose, everyone has the same chance of getting each slot. You can change it during the draw.
+Choose it with “Order” under “Run”.
 
-| Order | How it goes | Good for |
-|---|---|---|
-| Free (plain draw) | The slot is drawn too, so nobody knows where the next player will land | Keeping up the suspense to the end |
-| Slot by slot (reverse draw) | Draws who goes into the leftmost empty slot, one after another | Announcing the matchups from one end |
-| One side of each match first (reverse draw) | Fills one side of every match from the left, then the other sides from the left | Announcing a matchup with every spin in the second half |
+- Everyone has the same chance of getting each slot, whichever you choose
+- You can change it during the draw
 
-- Slots already filled by hand (next section) are skipped
-- If you click another slot and fill it first, the rest continues in the same order
+The numbers in the pictures show the order in which slots are filled (added for this manual; not on the actual screen).
+
+- Yellow: filled
+- Red: being drawn now
+- No color: still to come
+
+#### Free (plain draw)
+
+- The slot is drawn too
+- The order is different every time
+- Good for: suspense to the end
+
+![Free: a ball follows the lines, and slots fill in no particular order](images/order_any.jpg)
+
+#### Slot by slot (reverse draw)
+
+- Draws who goes into the leftmost empty slot, one after another
+- Every two spins complete a matchup, from the left
+- Good for: announcing the matchups from one end
+
+![Slot by slot: the left 4 slots are filled and slot 5 is being drawn](images/order_slot.jpg)
+
+#### One side of each match first (reverse draw)
+
+- First half: fills the left side of every match, from the left
+- Second half: fills the right sides, from the left. Every spin completes a matchup
+- Good for: announcing matchups in a row in the second half
+
+![One side of each match first: the left sides are filled and the right side of the first match is being drawn](images/order_gap.jpg)
+
+#### Notes
+
+- Slots filled by hand (next section) are skipped
+- If you fill another slot first, the rest continues in the same order
 - With “One side of each match first”, slots with no opponent in round 1 are filled in the first half
 
 ### Reverse draw and placing by hand
@@ -170,7 +208,7 @@ Click a slot in the bracket below to decide who goes there.
 
 ![The picker opened by clicking a slot](images/pick.png)
 
-[Video: reverse draw and placing by hand (16 s)](../videos/slot.mp4 ':include :type=video controls width=100%')
+[Video: reverse draw and placing by hand (15 s)](videos/slot.mp4 ':include :type=video controls width=100%')
 
 You can do this before the draw, while waiting for the next spin, and after the draw is set (until the first result is recorded). After the draw is set, press “Edit the draw” to make the slots clickable, and “Confirm the draw” when you are done.
 
@@ -227,11 +265,36 @@ Set “Mode” at the top of the control panel to “Group draw” to show group
 - **Limits** — Up to 512 players and 64 groups
 - **When it does not divide evenly** — Groups get one extra player starting from Group A. For example, 10 players in 3 groups gives A 4, B 3 and C 3
 - **How it is decided** — Which group a player goes to is decided fairly before the ball appears. The moving light does not affect the result. Within a group, slots fill from the top
-- **Order of the slots** — “Order” also offers “By group” (fills Group A first, then B…) and “One per group at a time”. Both are reverse draws
+- **Order of the slots** — “Order” offers three choices (see “Order of filling the groups” below)
 - **Placing and editing by hand** — Click a slot below for a reverse draw or to place by hand. After everyone is placed, use “Edit the groups”. ＊ and redraws are shown just as in a tournament
 - **Changing the mode** — Changing it after the draw has started erases what has been decided (you are asked first)
 
 The drum, colors, images and saving work as in a tournament. Saved files are named `group_(date and time).json`, and loading one also switches the mode.
+
+### Order of filling the groups
+
+Choose it with “Order” under “Run”. Everyone has the same chance of getting into each group, whichever you choose. The numbers and colors in the pictures mean the same as in [Order of the slots](#order-of-the-slots).
+
+**Free (plain draw)**
+
+- The group is drawn too
+- The player goes into the group where the light stops
+
+![Free: groups fill in no particular order](images/group_any.jpg)
+
+**By group (reverse draw)**
+
+- Fills all of A, then goes on to B
+- Good for: announcing one group at a time
+
+![By group: A and B are full, and slot 1 of Group C is being drawn](images/group_slot.jpg)
+
+**One per group at a time (reverse draw)**
+
+- One player each into A, B, C and D, then the second players
+- Good for: filling all groups at the same pace
+
+![One per group at a time: A, B and C have one player each, and slot 1 of Group D is being drawn](images/group_gap.jpg)
 
 ### Making the next groups from the top players
 
@@ -301,7 +364,7 @@ One “All” page holds up to 64 players. With 65 or more there are several (�
 
 Click the winner of the two players at the top. You can also press ← for the left player and → for the right.
 
-[Video: recording results and showing the preview (22 s)](../videos/match.mp4 ':include :type=video controls width=100%')
+[Video: recording results and showing the preview (22 s)](videos/match.mp4 ':include :type=video controls width=100%')
 
 - **Changing the order** — Click a small player in the bracket to bring their match to the top
 - **Mistakes** — “Undo result” takes back results one at a time, starting with the latest
