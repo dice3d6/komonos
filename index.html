@@ -719,18 +719,16 @@ function bake(p){   // 正方形に切り抜いて丸くし、画像の色から
 }
 const refresh=()=>{saveSet();if(phase==='idle')reset();else $('msg').textContent='参加者の変更は「最初から」を押すと反映されます'};
 function picFrom(src){const p={src,zoom:1,cx:src.width/2,cy:src.height*(src.height>src.width?.4:.5)};const at=n=>{const k=Math.min(1,n/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.max(1,src.width*k);c.height=Math.max(1,src.height*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c};p.full=at(640);p.mid=at(200);p.low=at(90);bake(p);return p}
-// 見本のラベル: パブリックドメインの絵の上に番号を載せ、画像のない参加者に付ける
-function sampleLabel(im,no){
-  const c=document.createElement('canvas'),w=c.width=640,h=c.height=342,g=c.getContext('2d');g.drawImage(im,0,0,w,h);
-  const d=g.createRadialGradient(w/2,h/2,40,w/2,h/2,230);d.addColorStop(0,'rgba(0,0,0,.45)');d.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=d;g.fillRect(0,0,w,h);
-  g.font='bold 210'+FONT;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=26;g.strokeStyle='rgba(0,0,0,.8)';g.fillStyle='#fff';g.strokeText(no,w/2,h/2+10);g.fillText(no,w/2,h/2+10);return c}
+// 見本の画像: パブリックドメインの絵を、画像のない参加者に付ける。2 周目は左右を反転して、同じ絵を見分けられるようにする
+function samplePic(im,flip){
+  const c=document.createElement('canvas'),w=c.width=im.naturalWidth,h=c.height=im.naturalHeight,g=c.getContext('2d');if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0);return c}
 async function addSamples(){
   const a=lines(),todo=a.map((name,i)=>({name,i})).filter(q=>!pics.has(q.name));if(!todo.length){$('msg').textContent='画像のない参加者がいません';return}
   try{
     if(!window.SAMPLE_BACKGROUNDS)await new Promise((ok,ng)=>{const e=document.createElement('script');e.src='samples.js';e.onload=ok;e.onerror=()=>{e.remove();ng()};document.head.append(e)});
     const B=window.SAMPLE_BACKGROUNDS,used=[...new Set(todo.map(q=>q.i%B.length))],im={};
     await Promise.all(used.map(async k=>{const e=new Image();e.src=B[k].src;await e.decode();im[k]=e}));
-    for(const{name,i}of todo)pics.set(name,picFrom(sampleLabel(im[i%B.length],i+1)));
+    for(const{name,i}of todo)pics.set(name,picFrom(samplePic(im[i%B.length],i>=B.length)));
   }catch{$('msg').textContent='見本の画像を読み込めませんでした。samples.js が index.html と同じ場所にあるか確かめてください';return}
   showPics();refresh()}
 async function addFiles(files){

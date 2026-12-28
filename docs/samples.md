@@ -1,8 +1,8 @@
 # 見本の画像の出典
 
-「見本の画像を付ける」で使う背景は、[クリーブランド美術館](https://www.clevelandart.org/open-access)が CC0（パブリックドメイン）で公開している作品の画像です。中央を切り抜いて縮小し、`samples.js` に入れてあります。番号は表示するときに重ねています。
+「見本の画像を付ける」で使う絵は、[クリーブランド美術館](https://www.clevelandart.org/open-access)が CC0（パブリックドメイン）で公開している作品の画像です。中央を切り抜いて縮小し、`samples.js` に入れてあります。
 
-| 番号 | 作品 | 作者 | 年代 |
+| 順番 | 作品 | 作者 | 年代 |
 |---|---|---|---|
 | 1 | [South Wind, Clear Sky, from Thirty-Six Views of Mount Fuji](https://clevelandart.org/art/1930.189) | Katsushika Hokusai (Japanese, 1760–1849) | early 1830s |
 | 2 | [Vase of Flowers](https://clevelandart.org/art/1935.233) | Odilon Redon (French, 1840–1916) | c. 1905 |
@@ -37,4 +37,4 @@
 | 31 | [Eight Views of Kanazawa at Night](https://clevelandart.org/art/1924.967) | Utagawa Hiroshige (Japanese, 1797–1858) | 1857 |
 | 32 | [View of Schroon Mountain, Essex County, New York, After a Storm](https://clevelandart.org/art/1917.1335) | Thomas Cole (American, born England, 1801–1848) | 1838 |
 
-33 番以降は、1 番から同じ順にくり返します。
+33 番目以降の人には、1 番目から同じ順に、左右を反転して付けます。
