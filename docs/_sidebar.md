@@ -1,4 +1,5 @@
 - [README](/)
+- [導入方法](/docs/install.md)
 - [使い方](/docs/manual.md)
 - [見本の画像の出典](/docs/samples.md)
 - [MIT License](/LICENSE-MIT)
