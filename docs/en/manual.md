@@ -2,65 +2,70 @@
 
 [日本語](../manual.md)
 
-This tool draws the matchups for a knockout tournament of 2 to 512 players and records the results. Just open it in a browser. See [Getting started](install.md) for how to get the files.
+Draws a knockout tournament for 2 to 512 players and records the results.
 
-If there are no matches and you only want to split players into groups, set “Mode” to “Group draw” (see [Group draw](#group-draw)).
-
-To change the language, press “日本語” / “English” at the top of the control panel. Settings and names are kept, but the current draw, results and images are cleared, so save them to a file first if you need them. Player names in saved files are not translated.
+- Just open it in a browser (to get the files, see [Getting started](install.md))
+- To only split players into groups, set “Mode” to “Group draw” ([Group draw](#group-draw))
+- Switch the language with “日本語” / “English” at the top of the control panel
+  - Settings and names are kept. Default names such as “Player 1” change to the chosen language
+  - The draw, results and images are cleared. Save them to a file first if you need them
 
 ## Basic steps
 
-1. **Enter the players** — Open “Names” under “Players” and write one name per line
-2. **Draw** — Press “Spin the drum”. Whoever is drawn turns into a ball and drops into a slot on the bracket. Repeat for everyone
-3. **Record the results** — When every slot is filled, the matchup overview appears. Close it to start the matches, then click each winner
-4. **Crown the champion** — Choose the winner of the final and you are done
+1. **Enter the players** — Write one name per line in “Names” under “Players”
+2. **Draw** — Press “Spin the drum”. Whoever is drawn turns into a ball and drops into a slot. Repeat for everyone
+3. **Record the results** — Close the matchup overview and click each winner
+4. **Crown the champion** — Choose the winner of the final
 
 ![The screen right after opening](images/start.png)
 
-The left side is the view for the audience; the right side is the control panel. This video shows a draw from start to finish.
+- Left: the view for the audience. Right: the control panel
+- In a hurry, “Draw the rest at once” skips the animation
 
 [Video: drawing the matchups (20 s)](videos/draw.mp4 ':include :type=video controls width=100%')
-
-In a hurry, use “Draw the rest at once” to skip the animation and finish the draw.
 
 ## Entering players
 
 ### By name
 
-Open “Names (one per line, up to 512)” and edit the list. Empty lines are ignored. The number of lines is the number of players.
-
-Changing “Number” makes the name list longer or shorter to match. When it gets shorter, names are removed from the end.
+- Open “Names (one per line, up to 512)” and edit the list
+- The number of lines is the number of players (empty lines are ignored)
+- Changing “Number” makes the list longer or shorter. Names are removed from the end
 
 ### With images
 
-Press “Add images”, or drag image files onto the screen. You can add many at once.
+- Press “Add images”, or drag image files onto the screen (many at once is fine)
+- The file name becomes the player's name (see “Naming the files”)
+- Default names are replaced by the players from the images
+- Images are processed only in your browser and never sent anywhere
+- “Remove all images” removes only the images. Names are kept
 
-- The file name becomes the player's name (see “Naming the files” below)
-- If the names are still the defaults, they are replaced by the players from the images
+No images at hand? Try the sample page (`sample.html`).
 
-Images are processed only in your browser and are never sent anywhere.
-
-If you have no images at hand, try the sample page (`sample.html`). “Add sample images” gives a picture to every player without one. The pictures are listed in [Sample image credits](../samples.md).
-
-“Remove all images” removes the images but keeps the names.
+- “Add sample images” gives a picture to every player without one
+- The pictures are listed in [Sample image credits](../samples.md)
 
 ### Which part of the image becomes the ball
 
-If the image contains a circle, that circle becomes the ball. It is searched for automatically when you add images, and the number found is shown in the message. If there is no circle, a round area near the center is used.
-
-To choose it yourself, use “Player images”, which appears below the “Add images” button once images are added. Press “Ball area” for the player you want to change, and the full image opens.
+- A circle in the image is found automatically and becomes the ball. The number found is shown in the message
+- Without a circle, a round area near the center is used
+- To choose it yourself, press “Ball area” for that player under “Player images”
 
 [Video: choosing the ball area (10 s)](videos/crop.mp4 ':include :type=video controls width=100%')
 
 | Action | Effect |
 |---|---|
-| Click or drag on the image | Uses that position for the ball |
+| Click or drag on the image | Uses that position |
 | Size (or scroll on the image) | Changes how much of the image is used |
 | Find a circle | Fits the area to a circle in the image |
-| Center | Returns to the position near the center used before the automatic search |
-| Same area for all images | Applies the current position and size to everyone's image. Handy when all images share one layout |
+| Center | Returns to the area near the center, as before the automatic search |
+| Same area for all images | Uses the current position and size for everyone (handy when all images share one layout) |
 
-Circles with faint outlines, ellipses, partly hidden circles, and circles smaller than one sixth of the image's shorter side may not be found automatically.
+Circles that may not be found automatically:
+
+- Faint outlines
+- Ellipses, or partly hidden circles
+- Smaller than one sixth of the image's shorter side
 
 ### Naming the files
 
@@ -70,63 +75,72 @@ Circles with faint outlines, ellipses, partly hidden circles, and circles smalle
 |---|---|---|
 | `Tanaka.png` | Tanaka | The extension is removed |
 | `v1.2 Suzuki.png` | v1.2 Suzuki | Only the part after the last “.” is removed |
-| `02_Sato.png` | 02_Sato | Numbers and symbols are shown as they are, so do not add numbers for sorting |
+| `02_Sato.png` | 02_Sato | Numbers and symbols are shown. Do not add numbers for sorting |
 | Two `Tanaka.png` from different folders | Tanaka, Tanaka 2 | Repeated names are numbered 2, 3… |
 
-Spaces at the start and end are removed. You can still edit a name in the field below its image afterwards.
+- Spaces at the start and end are removed
+- You can still edit a name in the field below its image
+- Any image your browser can display works (PNG, JPEG, WebP, GIF and so on)
+- The number of images that could not be loaded is shown at the top of the control panel
+- Images beyond 512 players are left out
 
-**To add images to names you have already written**, make the file name match the name list. If the list has “Sato”, `Sato.png` becomes that player's image. Files that do not match are added as new players.
+**To add images to names you have already written**
 
-- Upper and lower case are different (`tanaka.png` does not match “Tanaka”)
-- Spaces inside a name also have to match
-
-Any image your browser can display will work (PNG, JPEG, WebP, GIF and so on). The number of images that could not be loaded is shown at the top of the control panel. Images beyond 512 players are left out.
+- Make the file name match the name list (`Sato.png` for “Sato”)
+- Files that do not match become new players
+- Upper and lower case, full-width and half-width characters, and spaces inside a name must match (`tanaka.png` does not match “Tanaka”)
 
 ### Changing players after the draw has started
 
-Changes made after the draw has started take effect when you press “Start over”. The draw and results so far are erased.
+- Changes take effect when you press “Start over”
+- The draw and results so far are erased
 
 ## Splitting into blocks
 
-After setting the number of players and before drawing, choose “Split by” under “Blocks” to divide the bracket into Block A, Block B and so on. The winner of each block goes on to the finals.
+- Before drawing, choose “Split by” under “Blocks”
+- The winner of each block goes on to the finals
 
 ![Split into four blocks](images/block.png)
 
 | Split by | What it does |
 |---|---|
-| Number of blocks | Splits players into that many blocks, as evenly as possible |
-| Players per block | Splits as evenly as possible without exceeding that number per block |
-| Set each block | Sets each block's size one by one, such as 8 in A and 5 in B. The difference is taken from or added to the neighboring block |
+| Number of blocks | Splits into that many blocks, as evenly as possible |
+| Players per block | Splits as evenly as possible without exceeding that number (default 16) |
+| Set each block | Sets each size one by one, such as 8 in A and 5 in B. The neighboring block makes up the difference |
 
-A block needs at least 2 players. The default for “Players per block” is 16.
+| Assign players | What it does |
+|---|---|
+| By draw | Draws both the block and the position in it |
+| In name-list order | Splits into A, B… from the top of the list. Draws only the position within the block |
 
-When players do not divide evenly, the shortfall becomes seeded slots (no opponent in round 1), starting from Block A. For example, 23 players in 3 blocks gives A 7, B 8 and C 8. With “Set each block”, the sizes are exactly what you set.
-
-“Assign players” chooses how players are put into blocks.
-
-- **By draw** — Both the block and the position in it are drawn
-- **In name-list order** — Players are split into A, B… from the top of the list, and only the position within the block is drawn
-
-If the number of blocks is not 2, 4, 8 or 16, block winners without an opponent get a bye in the first match of the finals.
+- A block needs at least 2 players
+- When players do not divide evenly, seeded slots (no opponent in round 1) are added starting from A. Example: 23 players in 3 blocks gives A 7, B 8, C 8
+- With “Set each block”, the sizes are exactly what you set
+- Unless there are 2, 4, 8 or 16 blocks, block winners without an opponent get a bye in the first match of the finals
 
 ### One block at a time (65 players or more)
 
-Set “Run” under “Blocks” to “One block at a time” to open the blocks one by one and draw and play each of them. With 65 or more players it always works this way. With 64 or fewer you can also choose “All blocks together”.
+Set “Run” to “One block at a time” to open and play the blocks one by one.
 
-1. Click a block in the overview to start it. You can start with any block
-2. Draw and play that block, just like a single tournament
-3. Move on with “Next: Block B”, or go back with “To the blocks”. You can leave partway and continue later
-4. When every block has a winner, you can open the finals
+- 65 or more players: always this way
+- 64 or fewer: “All blocks together” (up to 26 blocks) is also available
 
-- **Limits** — Up to 512 players and 64 blocks, with up to 64 players per block. If your setting would need more than 64 blocks, blocks are made larger to fit
-- **Who is in the drum** — With “By draw”, everyone not yet placed in any block. With “In name-list order”, only the players of that block
-- **Draw all remaining blocks** — Press it in the overview to draw every block at once. Results are not filled in
-- **Starting again** — “Restart this block” inside a block resets only that block. “Start over” in the overview resets the whole tournament
-- **Changing a winner** — If you change a block winner after the finals have started, the finals are reset
-- **Videos and screenshots** — You can make them for the open block or the finals. A video can also cover the whole tournament (see “Making videos”)
-- **Swapping by hand** — Works only within the open block. Players placed in other blocks cannot be chosen
+Steps:
 
-With all blocks together, the limit is 26 blocks.
+1. Click a block in the overview (start anywhere)
+2. Draw and play it
+3. Move with “Next: Block B” or “To the blocks”. You can leave partway and continue later
+4. When every block has a winner, the finals open
+
+Good to know:
+
+- **Limits** — 512 players, 64 blocks, 64 players per block. If your setting needs more than 64 blocks, blocks are made larger to fit
+- **Who is in the drum** — “By draw”: everyone not yet placed. “In name-list order”: only that block's players
+- **Draw all remaining blocks** — In the overview, draws every block at once. Results are not filled in
+- **Starting again** — “Restart this block” resets only that block. “Start over” in the overview resets the whole tournament
+- **Changing a winner** — If the finals have started, they are reset
+- **Videos and screenshots** — For the open block or the finals. A video can also cover the whole tournament (see “Making videos”)
+- **Swapping by hand** — Only within the open block. Players placed in other blocks cannot be chosen
 
 ## Drawing
 
@@ -150,11 +164,10 @@ With all blocks together, the limit is 26 blocks.
 
 ### How the draw works
 
-The player drawn is decided by a random number at every spin. All remaining players have the same chance, and the order on the drum and the shuffle settings do not matter.
-
-The order of slots is also decided by random numbers in advance. The ball's movement never changes where it goes.
-
-Unless there are 2, 4, 8, 16, 32 or 64 players, players without an opponent get a bye and start in round 2. Who gets a bye is also drawn.
+- A random number decides who is drawn at every spin
+- All remaining players have the same chance. The order on the drum and shuffling do not matter
+- The order of slots is also decided at random in advance. The ball's movement never changes where it goes
+- Unless there are 2, 4, 8, 16, 32 or 64 players, players without an opponent get a bye and start in round 2. Who gets one is also drawn
 
 ### Order of the slots
 
@@ -203,73 +216,74 @@ The numbers in the pictures show the order in which slots are filled (added for 
 
 Click a slot in the bracket below to decide who goes there.
 
-- **Reverse draw** — Choose an empty slot first, then let the drum decide who goes into it. A plain draw decides “which slot does this player get”; a reverse draw decides “who gets this slot”
-- **Place by hand** — Choose who goes into the slot yourself, without a draw. Use it, for example, to place seeded players apart before the draw
+- **Reverse draw** — Choose the slot first, then let the drum decide who goes into it
+  - Plain draw: which slot does this player get?
+  - Reverse draw: who gets this slot?
+- **Place by hand** — Choose the player yourself, without a draw. For example, to place seeded players apart first
 
 ![The picker opened by clicking a slot](images/pick.png)
 
 [Video: reverse draw and placing by hand (15 s)](videos/slot.mp4 ':include :type=video controls width=100%')
 
-You can do this before the draw, while waiting for the next spin, and after the draw is set (until the first result is recorded). After the draw is set, press “Edit the draw” to make the slots clickable, and “Confirm the draw” when you are done.
+Available:
+
+- Before the draw, and while waiting for the next spin
+- After the draw is set (until the first result). Press “Edit the draw”, click the slots, then press “Confirm the draw”
 
 | Action | Effect |
 |---|---|
 | Reverse draw | Draws who goes into the slot |
-| Redraw this slot | Puts the current player back in the drum and draws again. The same player may be drawn again |
+| Redraw this slot | Puts the player back in the drum and draws again. The same player may be drawn again |
 | Choose a player from the list (place by hand) | Puts that player in the slot. If they already have a slot, the two are swapped |
 | Remove and put back in the drum | Empties the slot and returns the player to the draw |
-| Redo the draw (keep players placed by hand) | A button in the control panel. Keeps players placed by hand and puts everyone else back in the drum |
+| Redo the draw (keep players placed by hand) | A button in the control panel. Puts everyone else back in the drum |
 
-- In these cases the destination is already known, so the ball flies straight to the slot instead of following the lines
+- The destination is already known, so the ball flies straight to the slot
 - The remaining players are drawn for the remaining slots with equal chances
-- If you click a slot while the drum keeps spinning, it stops after the current ball lands and continues automatically once you decide or close the picker
-- With “In name-list order”, only the players of that slot's block can be chosen
+- Clicking a slot while the drum keeps spinning stops it after the current ball lands. It continues once you decide or close the picker
+- With “In name-list order”, only players of that slot's block can be chosen
 
 ### Marks for placing by hand and redraws
 
-So that they can be told apart from what was drawn, the following marks appear on screen, in videos and in screenshots. **They cannot be hidden.**
+These marks appear on screen, in videos and in screenshots. **They cannot be hidden.**
 
 | Mark | Meaning |
 |---|---|
 | ＊ | Placed by hand. When two players are swapped, both are marked |
 | Redraws: 2 (↻2 on small cards) | How many times a drawn player was removed from that slot |
 
-The totals are shown as well (not when both are 0). A video of one block shows that block's totals; a video of the finals shows the totals of the whole tournament.
-
-“Start over” clears both along with the draw.
+- Totals are shown too (not when both are 0)
+- A video of one block shows that block's totals. A video of the finals shows those of the whole tournament
+- “Start over” clears them along with the draw
 
 ### Draw settings
 
 | Setting | What it does |
 |---|---|
-| Drum | Slides sideways or rolls vertically |
-| Lanes | Number of lanes (1, 3 or 5). Neighboring lanes move in opposite directions, and only the player stopped in the gold frame of the middle lane is drawn. When few players remain, lanes are reduced so that nobody appears in several places |
-| Players shown | Roughly how many players are visible at once in the middle lane (3, 5 or 7). Set separately for sideways and vertical. Vertical with 3 lanes and 3 players gives 3×3 |
-| Frame ratio | The shape of one frame on the drum: “Auto”, 1:1, 4:3, 3:2, 16:9, 2:1, 3:1, or “Custom” with your own width and height (width from 0.4 to 5 times the height). Images are fitted without cropping |
-| Auto shuffle | Keeps shuffling the drum while waiting for the next spin |
-| Shuffle the drum | Shuffles once when pressed. Available when “Auto shuffle” is off |
+| Drum | Slides sideways, or rolls vertically |
+| Lanes | Number of lanes (1, 3 or 5). Only the player in the gold frame of the middle lane is drawn. Neighboring lanes move in opposite directions. Reduced automatically when few players remain |
+| Players shown | Roughly how many are visible at once in the middle lane (3, 5 or 7). Set separately for sideways and vertical. Vertical with 3 lanes and 3 players gives 3×3 |
+| Frame ratio | Auto, 1:1, 4:3, 3:2, 16:9, 2:1, 3:1, or Custom (width 0.4 to 5 times the height). Images are fitted without cropping |
+| Auto shuffle | Keeps shuffling while waiting for the next spin |
+| Shuffle the drum | Shuffles once when pressed (when “Auto shuffle” is off) |
 | Shuffle before each spin | Shuffles every time before spinning |
-| Close-up when a match is set | How long the large “A VS B” is shown when both players are known. Only with “Follow one by one” |
+| Close-up when a match is set | How long the large “A VS B” is shown. Only with “Follow one by one”. “Hold (until clicked)” waits for “Next”, which gives you time to introduce the players |
 | Speed, Sound | Animation speed, and sound effects on or off |
-
-With “Close-up when a match is set” on “Hold (until clicked)”, it stays until you press “Next”. Use it when you want time to introduce the players.
 
 ## Group draw
 
-Set “Mode” at the top of the control panel to “Group draw” to show group boxes instead of the bracket. There are no matches; it is complete when everyone has a group.
+Set “Mode” at the top of the control panel to “Group draw”. There are no matches; it is complete when everyone has a group.
 
-1. **Set the players and groups** — Set the number or names under “Players”, and the number of groups or players per group under “Groups”
-2. **Draw** — Press “Spin the drum”. Whoever is drawn turns into a ball and goes into the group where the light stops. “Draw the rest at once” works too
-3. **Show the overview** — When everyone is placed, the groups fill the screen. You can take screenshots and make videos
+1. **Set the players and groups** — Number or names under “Players”, and number of groups or players per group under “Groups”
+2. **Draw** — Press “Spin the drum”. Whoever is drawn goes into the group where the light stops. “Draw the rest at once” works too
+3. **Show the overview** — It fills the screen when everyone is placed. Screenshots and videos are available
 
-- **Limits** — Up to 512 players and 64 groups
-- **When it does not divide evenly** — Groups get one extra player starting from Group A. For example, 10 players in 3 groups gives A 4, B 3 and C 3
-- **How it is decided** — Which group a player goes to is decided fairly before the ball appears. The moving light does not affect the result. Within a group, slots fill from the top
-- **Order of the slots** — “Order” offers three choices (see “Order of filling the groups” below)
-- **Placing and editing by hand** — Click a slot below for a reverse draw or to place by hand. After everyone is placed, use “Edit the groups”. ＊ and redraws are shown just as in a tournament
-- **Changing the mode** — Changing it after the draw has started erases what has been decided (you are asked first)
-
-The drum, colors, images and saving work as in a tournament. Saved files are named `group_(date and time).json`, and loading one also switches the mode.
+- **Limits** — 512 players, 64 groups
+- **When it does not divide evenly** — Groups get one extra player starting from A. Example: 10 players in 3 groups gives A 4, B 3, C 3
+- **How it is decided** — The group is decided fairly before the ball appears. The moving light does not matter. Within a group, slots fill from the top
+- **Placing and editing by hand** — Click a slot below for a reverse draw or to place by hand. After everyone is placed, use “Edit the groups”. ＊ and redraws are shown too
+- **Changing the mode** — After the draw has started, what has been decided is erased (you are asked first)
+- **Shared features** — The drum, colors, images and saving work as in a tournament. Files are named `group_(date and time).json`. Loading one also switches the mode
 
 ### Order of filling the groups
 
@@ -298,105 +312,120 @@ Choose it with “Order” under “Run”. Everyone has the same chance of gett
 
 ### Making the next groups from the top players
 
-You can move only the top players of each group on to the next groups. For example, if the top 2 of groups A to D advance, the next groups are the 4 players of A+B and the 4 players of C+D.
+Moves only the top players of each group on. Example: top 2 of A to D → next, the 4 players of A+B and the 4 of C+D
 
-1. When everyone has a group, set how many advance with “Top … of each group” under “Advancing”
-2. In the overview, click the advancing players in order from 1st. Click again to remove a player; the lower places move up
-3. Press “Next groups with … (merge)” to go to the next stage. Repeat as needed
-4. When few players remain, the button changes to “To the podium with …”. Press it to put everyone in one group and rank them on the podium
+1. Set how many advance with “Top … of each group” under “Advancing”
+2. In the overview, click the advancing players in order from 1st (click again to remove; the lower places move up)
+3. Press “Next groups with … (merge)”. Repeat as needed
+4. When few players remain, it changes to “To the podium with …”. Press it to put everyone in one group
 
 | Next groups | What happens |
 |---|---|
-| Merge neighboring groups (default) | Merges A+B, C+D and so on, without a draw. “Merge … groups at a time” can be 3 or more. Leftover groups join the last one (with 5 groups: A+B, C+D+E) |
-| Draw again with everyone | Puts all advancing players in the drum and draws new groups. You can change the number of groups before the draw starts |
+| Merge neighboring groups (default) | Merges A+B, C+D and so on, without a draw. “Merge … groups at a time” can be 3 or more. Leftovers join the last one (5 groups: A+B, C+D+E) |
+| Draw again with everyone | Draws new groups with all advancing players. You can change the number of groups before the draw |
 
 #### Ranking everyone on the podium
 
 ![Everyone ranked on the podium](images/podium.png)
 
-The podium appears when the remaining players are no more than “players advancing per group × groups merged”. For example, with the top 2 advancing and 2 groups merged, 4 players or fewer. With “Draw again with everyone”, the guide is twice the number advancing per group, and there is no final draw. If merging leaves just one group, the podium appears even with more players.
+Places 1 to 3 stand on the podium. 4th place down are lined up below.
 
-“Rank from” chooses which end to start from. Places 1 to 3 stand on the podium, and 4th place down are lined up below.
+When the podium appears:
+
+- The remaining players are no more than “players advancing per group × groups merged”. Example: top 2 advancing and 2 groups merged, 4 players or fewer
+- If merging leaves just one group, it appears even with more players
+- With “Draw again with everyone”, the guide is twice the number advancing per group. There is no final draw
 
 | Rank from | How it works |
 |---|---|
-| 1st place down (default) | Click players in order from 1st. When one player is left, they automatically take last place |
-| Last place up (reveal 1st at the end) | Click players in order from last place. Even the last player does not step onto the 1st place stand until you click. Use it to announce results like an award ceremony |
+| 1st place down (default) | Click in order from 1st. The last player left automatically takes last place |
+| Last place up (reveal 1st at the end) | Click in order from last place. Even the last player waits for your click. Good for award ceremonies |
 
-- **Correcting** — Click again to remove a player, and the gap closes. “Choose again” removes everyone
-- **Changing the order** — Not possible while ranking is in progress. Remove everyone with “Choose again” first
-- **Keeping it** — Rankings are included in screenshots and saved files. Videos are not available
+- **Correcting** — Click again to remove a player; the gap closes. “Choose again” removes everyone
+- **Changing the order** — Not possible partway. Remove everyone with “Choose again” first
+- **Keeping it** — Included in screenshots and saved files. Videos are not available
 
 #### Good to know
 
-- **You decide the places** — The tool does not record matches or scores within a group
-- **Previous stage** — Go back to review an earlier stage. Later stages are kept. If you change who advances or how groups are made and then go on, later stages are made again (you are asked first if they were already drawn)
+- **You decide the places** — Matches and scores within a group are not recorded
+- **Previous stage** — Go back to review; later stages are kept. If you change who advances or how groups are made and go on, later stages are made again (you are asked first if they were already drawn)
 - **Restart this stage** — Restarts only the open stage
 - **Saving** — All stages and advancing players go into one file
-- **Videos and screenshots** — Made for the open stage. A stage that only merged groups has no draw, so no video can be made (screenshots work)
-- **＊ and redraws** — Only those of the open stage are shown
+- **Videos and screenshots** — For the open stage. A stage that only merged groups has no draw, so screenshots only
+- **＊ and redraws** — Only those of the open stage
 
 ## Matchup overview
 
-When the draw is complete, an overview with every matchup in an “A VS B” box appears automatically, without effects. Players with images have their name below the image. It also appears after “Draw the rest at once”.
+When the draw is complete, every matchup appears automatically in an “A VS B” box (also after “Draw the rest at once”).
 
 ![Matchups laid out by block](images/board.png)
 
-With blocks, there are pages for “All”, “Block A”, “Block B” and so on. Slide sideways to switch.
-
-One “All” page holds up to 64 players. With 65 or more there are several (“All 1 / 2”, “All 2 / 2”…), followed by a page for each block. A block is never split over two pages. If every page would hold only one block, there is no “All” page, only the block pages.
+- No effects. Players with images have their name below the image
+- With blocks, there are pages for “All”, “Block A” and so on. Slide sideways to switch
+- One “All” page holds up to 64 players. With 65 or more: “All 1 / 2”, “All 2 / 2”… A block is never split over two pages
+- If every page would hold only one block, there is no “All” page
 
 | Action | Effect |
 |---|---|
-| Drag sideways, ← → keys, or ◀ ▶ in the control panel | Goes to the previous or next page |
-| Click a block's box on an “All” page | Goes to that block's page |
-| “Back to all” in the control panel | Returns to the “All” page that contains the block |
-| “Close the overview”, Space, or Esc | Closes the overview and starts the matches |
+| Drag sideways, ← → keys, or ◀ ▶ in the control panel | Previous or next page |
+| Click a block's box on an “All” page | That block's page |
+| “Back to all” in the control panel | The “All” page that contains the block |
+| “Close the overview”, Space, or Esc | Closes it and starts the matches |
 
-- With all blocks together, it opens on the “All” page
-- With one block at a time, it opens on the page of the block just drawn. Others show “Not drawn yet”
-- After closing it, press “Matchup overview” to open it at any time (also during the preview). It always shows the original matchups, even after results are recorded
-- In videos with “Draw and results” or “Draw only”, it is shown for a few seconds after the draw. Videos of a tournament run with all blocks together show only “All”
+- **First page** — All blocks together: “All”. One block at a time: the block just drawn (others show “Not drawn yet”)
+- **Opening it again** — Press “Matchup overview” at any time (also in the preview). It always shows the original matchups, even after results
+- **Videos** — With “Draw and results” and “Draw only”, it is shown for a few seconds after the draw. With all blocks together, only “All”
 
 ## Recording results
 
 ![The match screen](images/match.png)
 
-Click the winner of the two players at the top. You can also press ← for the left player and → for the right.
-
 [Video: recording results and showing the preview (22 s)](videos/match.mp4 ':include :type=video controls width=100%')
 
+- **Choosing the winner** — Click the winner of the two players at the top. ← for the left, → for the right
 - **Changing the order** — Click a small player in the bracket to bring their match to the top
-- **Mistakes** — “Undo result” takes back results one at a time, starting with the latest
-- **Pick a winner at random** — Decides every match whose two players are known, using random numbers
+- **Mistakes** — “Undo result” takes back results, starting with the latest
+- **Pick a winner at random** — Decides every match whose two players are known
 
 ## Showing the bracket (preview)
 
-Once the draw is set, you can switch between “Matches” and “Preview”. The preview is only for showing; it never changes results.
-
-Choose a round with buttons such as “Round 1” or “Semifinal”, then how to show it.
+Once the draw is set, you can switch between “Matches” and “Preview”. The preview is only for showing; results never change.
 
 ![The preview screen](images/preview.png)
 
+1. Choose a round, such as “Round 1” or “Semifinal”
+2. Choose how to show it
+
 | View | What it shows |
 |---|---|
-| Close-up tour | Shows matches one after another, up close. “Show” ranges from 1 player at a time to 16-player sections. With 4 or more, “Layout” (Box or Bracket) is also available |
-| List | Shows 1, 2, 4 or 8 matches per screen |
-| Whole bracket | Shows the entire bracket |
+| Close-up tour | Matches one after another, up close. “Show” ranges from 1 player at a time to 16-player sections. With 4 or more, “Layout” (Box or Bracket) is also available |
+| List | 1, 2, 4 or 8 matches per screen |
+| Whole bracket | The entire bracket |
 
-Drag to move and scroll to zoom. Click an image or a name to focus on that player.
+- Drag to move, scroll to zoom
+- Click an image or a name to focus on that player
 
 ## Changing the look
 
-- **Matchup effects** — Sparks, Clash, Fire, Slash and Speed lines can be combined. “Take turns within a block” plays them on one matchup at a time, in order
-- **Colors** — Choose a preset, or set the background and text colors freely. “Swap” exchanges the two. Videos and screenshots use them too
-- **Background image** — “Use an image as background” puts any image behind the screen. The higher “Image fade”, the closer the image gets to the background color and the easier the text is to read. It is included in videos and screenshots
+- **Matchup effects** — Sparks, Clash, Fire, Slash and Speed lines. They can be combined. “Take turns within a block” plays them on one matchup at a time
+- **Colors** — Choose a preset, or set the background and text colors. “Swap” exchanges the two
+- **Background image** — “Use an image as background” puts any image behind the screen. The higher “Image fade”, the easier the text is to read
+- Colors and the background image are used in videos and screenshots too
 
 ## Screenshots
 
-Press “Capture the current view” under “Screenshot” to turn what is shown into a PNG image (1920×1080). The control panel is not included. Check the image that appears below and press “Download”. It works during a draw and in the preview too.
+Press “Capture the current view” under “Screenshot”, check the image below, and press “Download”.
 
-With blocks, choose a block under “Range” to capture only that block's bracket, enlarged. “Every block, one by one” makes one image per block. “Finals” captures only the bracket from the block winners onward.
+- PNG image (1920×1080). The control panel is not included
+- Works during a draw and in the preview too
+
+With blocks, you can choose the “Range”.
+
+| Range | What you get |
+|---|---|
+| One block | That block's bracket, enlarged |
+| Every block, one by one | One image per block |
+| Finals | The bracket from the block winners onward |
 
 ## Making videos
 
@@ -405,69 +434,84 @@ After the draw is finished, you can make an MP4 with sound (1920×1080). Use Chr
 1. Press “Make a video” under “Video”
 2. Choose the “Content” and other options
 3. Check it with “Preview on screen”
-4. Press “Make the video”, and “Download” when it is done
+4. Press “Make the video”, then “Download”
 
 ![Video options](images/movie.png)
 
 | Content | What is included |
 |---|---|
-| Close-up tour | Matches shown one after another, up close |
+| Close-up tour | Matches one after another, up close |
 | Draw and results | The draw and all recorded results |
 | Draw only | The draw from start to finish |
 | Results only | The recorded results |
 | Matchups in order | The list of matches, round by round |
 
-There are also the following options. Which ones appear depends on the content.
-
-| Option | Choices |
+| Option (depends on the content) | Choices |
 |---|---|
-| Show, Layout | How the close-up tour is shown (same as the preview) |
-| Draw style | Follow one by one, or Rapid-fire |
+| Show, Layout | Same as “Close-up tour” in the preview |
+| Draw style | Follow one by one, Rapid-fire |
 | Speed | 1×, 1.5×, 2× |
 | Smoothness | 60 fps, 30 fps |
 
-A video replays the draw and results exactly as decided. Making it again does not change them. If you do not want sound, turn off “Sound” first.
+- Replays the draw and results exactly as decided. Making it again does not change them
+- For a video without sound, turn off “Sound” first
 
-If you press “Stop” while a video is being made, the part made so far is kept as a video with sound (nothing is kept if it is under 1 second). `_part` is added to the end of the file name so you can tell it from a complete one. You cannot continue from where it stopped.
+### If you stop it or an error occurs
 
-If an error occurs partway, the part made so far is kept in the same way. If adding the sound fails, the picture is complete and the sound is partial or missing. The message shows the error and how much was kept. Nothing is kept if you close the page while a video is being made.
+- The part made so far is kept as a video. `_part` is added to the end of the file name
+- The message shows how much was kept and, after an error, what went wrong
+- Nothing is kept if it is under 1 second, or if you close the page while it is being made
+- If adding the sound fails, the picture is complete and the sound is partial or missing
+- You cannot continue from where it stopped
+- With “Every block, one by one”, an error moves on to the remaining blocks; “Stop” ends it there
 
-If an error occurs during “Every block, one by one”, it goes on to the remaining blocks. At the end, the message lists the blocks that failed and how much of each was kept. Pressing “Stop” ends it there.
+### Range (with blocks)
 
-With blocks, choose a block under “Range” to make a video of only that block's draw and matches. “Every block, one by one” makes one video per block. “Finals” covers only the matches after the block winners are decided (no draw), and is available once at least one block has a winner.
+| Range | What you get |
+|---|---|
+| One block | That block's draw and matches |
+| Every block, one by one | One video per block |
+| Finals | The matches after the block winners are decided (no draw). Available once at least one block has a winner |
+| Whole tournament in one video | All blocks and the finals (only when running one block at a time) |
 
-When running one block at a time, you can choose “Whole tournament in one video” under “Range”.
+About “Whole tournament in one video”:
 
-- It plays from Block A in order and ends with the finals. The block overview appears in between, filling up with winners as blocks finish
-- Blocks are in order from A, whatever order you actually played them in
+- Blocks are in order from A, whatever order you played them in, with the finals last
+- The block overview appears in between, filling up with winners as blocks finish
 - Blocks not drawn yet are left out. The finals are included once every block has a winner
-- The limit is 30 minutes (15 minutes at 60 fps). If it would be longer, set “Draw style” to Rapid-fire or raise “Speed”. As a guide, the draw and results of 512 players in 32 blocks take about 8 minutes (about 350 MB) with Rapid-fire, 2× and 30 fps
+- Up to 30 minutes (15 minutes at 60 fps). If it would be longer, set “Draw style” to Rapid-fire or raise “Speed”
+- Guide: the draw and results of 512 players in 32 blocks (Rapid-fire, 2×, 30 fps) take about 8 minutes, about 350 MB
 
 ## Telling people the draw is fair
 
-If you are the organizer, telling participants which tool you used, its license, and that you have not modified it helps them see the draw as fair. The source code is public, so anyone can check how the draw works.
+Stating the tool, its license, and that you have not modified it helps people see the draw as fair. The source code is public, so anyone can check how it works.
 
-Put something like this in the event announcement or the stream description.
+Example for an announcement or stream description:
 
 > Matchups are drawn with the “Tournament & Group Draw Tool” (by dice3d6, MIT License / Apache License 2.0), used without modification.
 > Source code: https://github.com/dice3d6/tournament
 
-- **If you modified it** — Do not write “without modification”. Write “with some modifications” and say what you changed. Changing the settings on screen does not count as modification
-- **If you placed players by hand or redrew** — Even with an unmodified tool, the result was influenced by a person. Say how many and why, such as “the 2 seeded players were placed by hand”
-- **Explaining the marks** — ＊ and the redraw count always appear on screen, in videos and in screenshots. Adding “＊ marks players placed by hand” helps viewers tell them apart
+- **If you modified it** — Write “with some modifications” and say what you changed. Changing the settings on screen does not count
+- **If you placed players by hand or redrew** — A person influenced the result, so say how many and why. Example: “the 2 seeded players were placed by hand”
+- **Explaining the marks** — Add “＊ marks players placed by hand”. ＊ and the redraw count always appear
 
-This is the organizer's own statement and does not prove fairness. These steps make it more convincing.
+This is your own statement and does not prove fairness. These steps make it more convincing.
 
 - Announce the list of players, and the rules for placing by hand and redrawing, before the draw
-- Show, or record or stream without a break, everything from opening the public page until the draw is set. Starting over from the beginning cannot be seen in a video made afterwards
+- Show, or record or stream without a break, everything from opening the public page until the draw is set (starting over cannot be seen in a video made afterwards)
 
-You are not required to include this statement just to use the tool. If you distribute the tool's files themselves, follow the terms of the license you chose (such as including the license text).
+Is it required?
+
+- Not just to use the tool
+- If you distribute the tool's files, follow the terms of the license you chose (such as including the license text)
 
 ## Showing it on a venue screen
 
-- **Fullscreen** — “Fullscreen” or the F key fills the screen with the bracket only. Press Esc to return
-- **Hide** — “Hide” or the P key hides the control panel. Press P again to show it
-- **Pop out** — Moves the control panel to a small separate window, so you can show the bracket on a projector and operate it on your own screen. Confirmation messages also appear in the small window, where the audience cannot see them. Press “Dock” or close the window to put it back
+- **Fullscreen** — “Fullscreen” or the F key fills the screen with the bracket. Esc to return
+- **Hide** — “Hide” or the P key hides the control panel. P again to show it
+- **Pop out** — Moves the control panel to a separate window. Press “Dock” or close the window to put it back
+  - You can show the bracket on a projector and operate it on your own screen
+  - Confirmation messages also appear in the small window, where the audience cannot see them
 
 ## Keyboard
 
@@ -483,14 +527,13 @@ You are not required to include this statement just to use the tool. If you dist
 
 ## Saving and loading
 
-Press “Save to a file” under “Save / Load” to save the current state to one file (`tournament_(date and time).json`). Choose it with “Load from a file”, or drag it onto the screen, to continue.
-
+- **Save** — “Save to a file” under “Save / Load”. Saved as `tournament_(date and time).json`
+- **Load** — Choose it with “Load from a file”, or drag it onto the screen. The current players, draw and settings are replaced
 - **What is included** — Player names and images, blocks, the draw, results, settings, colors and the background image
-- **Save at any time** — Before, during or after the draw, during the matches, or after the champion is decided. A ball still moving is saved as having arrived
-- **Continuing a draw** — Players already placed keep their slots. Where the remaining players go is drawn anew
+- **Save at any time** — From before the draw to after the champion is decided. A ball still moving is saved as having arrived
+- **Continuing a draw** — Filled slots stay as they are. Where the remaining players go is drawn anew
 - **Continuing the matches** — Results from before saving can also be taken back with “Undo result”
-
-Loading replaces the current players, draw and settings with those in the file. The file contains player names and images as they are, so be careful when giving it to others.
+- **Giving the file to others** — Be careful: it contains player names and images as they are
 
 ## What is remembered
 
@@ -499,30 +542,30 @@ Loading replaces the current players, draw and settings with those in the file. 
 | Item | Next time you open the page |
 |---|---|
 | Player names, settings, colors, language | Kept (in the same browser) |
-| Player images, background image | Not kept. Add them again |
+| Player images, background image | Not kept |
 | Draw and results | Not kept |
 
-Names, settings and colors are remembered separately for the real page (`index.html`) and the sample page (`sample.html`), so what you try on the sample page does not end up on the real one. The language is shared by both.
-
-“Reset settings” restores settings, colors and effects, and removes the background image. “Reset to default names” restores the names and also removes player images (only before the draw starts).
+- Names, settings and colors are remembered separately for the real page (`index.html`) and the sample page (`sample.html`). The language is shared
+- “Reset settings” — Restores settings, colors and effects, and removes the background image
+- “Reset to default names” — Restores the names and removes player images (only before the draw starts)
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| Cannot make a video | Open the page in a recent version of Chrome or Edge |
-| “Make the video” cannot be pressed | Finish the draw first. “Draw the rest at once” is fine |
-| Clicking a slot does nothing | Wait until the ball stops. After the draw is set, press “Edit the draw” first. After results are recorded, take them all back with “Undo result” |
+| Cannot make a video | Use a recent version of Chrome or Edge |
+| “Make the video” cannot be pressed | Finish the draw first (“Draw the rest at once” is fine) |
+| Clicking a slot does nothing | Wait until the ball stops. After the draw is set, press “Edit the draw” first. After results, take them all back with “Undo result” |
 | “Edit the draw” is missing | It disappears once any result is recorded. In the preview, switch back to “Matches” |
 | “Add sample images” is missing | It is only on the sample page (`sample.html`) |
-| An image is added as a new player | Check that the file name matches the name list (see “Naming the files”) |
+| An image is added as a new player | Make the file name match the name list (see “Naming the files”) |
 | “Shuffle the drum” cannot be pressed | Turn off “Auto shuffle” |
-| The pop-out window does not open | Check that your browser allows pop-ups |
+| The pop-out window does not open | Allow pop-ups in your browser |
 | Cannot go fullscreen from the pop-out window | Click the main view once, then press F |
 | No sound | Check that “Sound” is on, then click the screen once |
 
 ## Using it offline
 
-The tool runs from the single file `index.html`. To use the sample page, put `sample.html` and `samples.js` in the same place. Open the saved file in a browser and everything works without an internet connection, including video export.
-
-It is designed for computers. Smartphones are not supported.
+- Runs from the single file `index.html`. Everything works without the internet, including video export
+- For the sample page, put `sample.html` and `samples.js` in the same place
+- Designed for computers. Smartphones are not supported
