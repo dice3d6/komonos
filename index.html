@@ -1212,14 +1212,15 @@ async function makeMovie(){
   const js=scopeOf('mvSc'),kind=mvK(),say=t=>$('mvMsg').textContent=t,t0=performance.now(),out=[];if(noFinal(js)){say(noFinal(js));return}
   lock(true);stop=false;clearList('mv');$('mvOut').hidden=$('mvDl').hidden=true;
   try{
-    for(const[i,j]of js.entries()){const name=scopeName(j),o=await movieOne(j,js.length>1?`${name}（${i+1} / ${js.length} 本目）： `:'');if(!o)break;out.push(o);const end=o.cut?'_part.mp4':'.mp4';
+    for(const[i,j]of js.entries()){const name=scopeName(j),o=await movieOne(j,js.length>1?`${name}（${i+1} / ${js.length} 本目）： `:'');if(!o)break;out.push(o);const part=o.cut||o.fail,end=part?'_part.mp4':'.mp4';
       if(j==null){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(o.blob);$('mvOut').src=url;$('mvOut').hidden=false;const a=$('mvDl');a.href=url;a.download=(grp?filePre():'tournament_'+kind)+end;a.hidden=false}
-      else addList('mv','video',o.blob,name+(o.cut?'（途中まで）':''),`tournament_${kind}_${scopeFile(j)}${end}`);
-      if(o.cut)break}
-    allButton('mv');const sum=k=>out.reduce((p,o)=>p+k(o),0),cut=out.at(-1)?.cut,head=cut?`途中で止めました。${js.length>1?`${out.length} 本を残しています。最後の 1 本は`:''}全体の約 ${Math.max(1,Math.round(cut*100))}% までの動画です`:out.length<js.length?`動画作りを止めました。${out.length} 本はできています`:'できました';
+      else addList('mv','video',o.blob,name+(part?'（途中まで）':''),`tournament_${kind}_${scopeFile(j)}${end}`);
+      if(part)break}
+    allButton('mv');const sum=k=>out.reduce((p,o)=>p+k(o),0),z=out.at(-1),
+      head=z?.cut||z?.fail?`${z.fail?`途中でエラーになりました（${z.fail.message||z.fail}）。`:'途中で止めました。'}${js.length>1?`${out.length} 本を残しています。最後の 1 本は`:''}${z.cut?`全体の約 ${Math.max(1,Math.round(z.cut*100))}% までの動画です`:'映像は最後まであります'}${z.quiet==null?'':z.quiet?`。音は約 ${z.quiet.toFixed(0)} 秒までです`:'。音は入っていません'}`:out.length<js.length?`動画作りを止めました。${out.length} 本はできています`:'できました';
     const left=js[0]==='hub'?hub.sizes.length-doneBlocks().length:0;
     say(!out.length?'動画作りを止めました':`${head}（1920×1080 / ${$('mvFps').value} fps / ${js.length>1?out.length+' 本 / 計 ':''}${sum(o=>o.dur).toFixed(0)} 秒 / ${(sum(o=>o.blob.size)/1048576).toFixed(1)} MB${out[0].au?'':' / 音なし'}、作成 ${((performance.now()-t0)/1000).toFixed(0)} 秒）。${left?`組み合わせの決まっていない ${left} ブロックは入っていません。`:''}下で確認してからダウンロードできます`);
-  }catch(e){say((out.length?`${out.length} 本はできましたが、続きを`:'')+'作れませんでした： '+(e?.message||e))}
+  }catch(e){allButton('mv');say((out.length?`${out.length} 本はできましたが、続きを`:'')+'作れませんでした： '+(e?.message||e))}
   finally{$('mvBar').hidden=true;lock(false)}
 }
 // from 秒から len 秒分の音。前の区切りで鳴り始めた音の余韻も入るように、2 秒前から作って捨てる
@@ -1227,33 +1228,36 @@ const PART=15;
 async function renderPart(ev,from,len){
   const pre=Math.min(2,from),t0=from-pre,oc=new OfflineAudioContext(2,Math.round((pre+len)*48000),48000);for(const[t,kd,v]of ev)if(t>=t0&&t<from+len)synth(oc,t-t0,kd,v);
   const b=await oc.startRendering(),k=Math.round(pre*48000);return[0,1].map(c=>b.getChannelData(c).subarray(k))}
-// 動画を 1 本作る。途中で止めたら、できた所までを 1 本にする（cut: 全体のどこまでか）。1 秒に満たなければ残さず null
+// 動画を 1 本作る。途中で止めたりエラーになったりしたら、できた所までを 1 本にする（cut: 全体のどこまでか、fail: エラー、quiet: 音が何秒までか）。
+// 1 秒に満たなければ残さない（止めたときは null、エラーのときは投げる）
 async function movieOne(block,pre){
   const kind=mvK(),sp=+$('mvSpeed').value,fps=+$('mvFps').value,VW=1920,VH=1080,say=t=>$('mvMsg').textContent=pre+t,tick=()=>new Promise(r=>setTimeout(r));
-  $('mvBar').hidden=false;$('mvBar').value=0;say('準備中…');let enc=null,aenc=null,err=null;
+  $('mvBar').hidden=false;$('mvBar').value=0;say('準備中…');let enc=null,aenc=null,err=null,fail=null,quiet=null;const vs=[],as=[];   // できた映像と音。1 本にまとめるのは最後（音に失敗しても映像を残せるように）
   try{
     const vc=await videoCfg(VW,VH,fps),au=await audioCfg();if(!vc)throw new Error('このブラウザは MP4 の書き出しに対応していません。Chrome か Edge で開いてください');
     runStart(kind,block);let total=0;cap={time:0,ev:[]};const long=block==='hub'||grp,most=long?fps>30?15:30:30;while(!runStep(sp/fps)&&total<fps*60*most&&!stop)if(++total%3000===0)await tick();runEnd();if(stop)return null;
     if(long&&total>=fps*60*most)throw new Error(`${most} 分を超えるため、1 本にできません。「抽選の見せ方」をさみだれにする、「速さ」を上げる、${fps>30?'「なめらかさ」を 30 fps にする（30 分まで作れます）、':''}${grp?'':'「内容」を絞る、'}のどれかを試してください`);   // 長さを測る空回し
-    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),fastStart:'in-memory',firstTimestampBehavior:'offset',video:{codec:'avc',width:VW,height:VH,frameRate:fps},...(au?{audio:{codec:au.mux,sampleRate:48000,numberOfChannels:2}}:{})});
-    enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>err=e});enc.configure(vc);
+    enc=new VideoEncoder({output:(c,m)=>vs.push([c,m]),error:e=>err=e});enc.configure(vc);
     const c=document.createElement('canvas');c.width=VW;c.height=VH;const g=c.getContext('2d',{alpha:false}),k=VH/H;
     runStart(kind,block);cap={time:0,ev:[]};lastTick=0;let i=0,done=false;
-    while(!done&&!stop){
+    try{while(!done&&!stop){
       cap.time=i/fps;done=runStep(sp/fps);cx=g;try{paint(k,(VW-W*k)/2,0)}finally{cx=main}
-      const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:i%(fps*2)===0});f.close();i++;
-      if(err)throw err;while(enc.encodeQueueSize>6)await tick();
+      const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});try{enc.encode(f,{keyFrame:i%(fps*2)===0})}finally{f.close()}i++;
+      if(err)throw err;while(enc.encodeQueueSize>6&&!err)await tick();
       if(i%15===0){$('mvBar').value=Math.min(.97,i/total*.97);say(`動画を作っています… ${Math.min(99,Math.round(i/total*100))}%`);main.setTransform(1,0,0,1,0,0);main.drawImage(c,(VW-W*k)/2,0,W*k,VH,0,0,cv.width,cv.height);await tick()}
-    }
-    const ev=cap.ev,dur=i/fps,cut=done?0:Math.min(.99,i/total);runEnd();cap=null;if(!done&&i<fps)return null;
-    $('mvStop').disabled=true;   // 仕上げは数秒で終わる。続けて押しても、音の無い動画にならないようにする
-    await enc.flush();if(err)throw err;
-    if(au){say('音を入れています…');aenc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>err=e});aenc.configure(au.c);
+    }}catch(e){fail=err||e}
+    const ev=cap.ev;runEnd();cap=null;$('mvStop').disabled=true;   // 仕上げは数秒で終わる。続けて押しても、音の無い動画にならないようにする
+    try{await enc.flush();if(err)throw err}catch(e){fail||=err||e}
+    const n=vs.length,dur=n/fps,cut=done&&n===i?0:Math.min(.99,n/total);if(n<fps&&(fail||!done)){if(fail)throw fail;return null}
+    if(au)try{say('音を入れています…');err=null;aenc=new AudioEncoder({output:(c,m)=>as.push([c,m]),error:e=>err=e});aenc.configure(au.c);
       const all=Math.ceil(dur*48000);for(let from=0;from<all;from+=PART*48000){const buf=await renderPart(ev,from/48000,Math.min(PART,(all-from)/48000));
-        for(let p=0;p<buf[0].length;p+=9600){const n=Math.min(9600,buf[0].length-p),d=new Float32Array(n*2);d.set(buf[0].subarray(p,p+n),0);d.set(buf[1].subarray(p,p+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((from+p)/48000*1e6),data:d});aenc.encode(a);a.close()}
+        for(let p=0;p<buf[0].length;p+=9600){const n=Math.min(9600,buf[0].length-p),d=new Float32Array(n*2);d.set(buf[0].subarray(p,p+n),0);d.set(buf[1].subarray(p,p+n),n);const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((from+p)/48000*1e6),data:d});try{aenc.encode(a)}finally{a.close()}}
         say(`音を入れています… ${Math.min(99,Math.round(from/all*100))}%`);if(err)throw err}
       await aenc.flush();if(err)throw err}
-    muxer.finalize();const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});return{blob,dur,au,cut};
+    catch(e){fail||=err||e;const z=as.at(-1)?.[0];quiet=z?(z.timestamp+z.duration)/1e6:0}
+    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),fastStart:'in-memory',firstTimestampBehavior:'offset',video:{codec:'avc',width:VW,height:VH,frameRate:fps},...(as.length?{audio:{codec:au.mux,sampleRate:48000,numberOfChannels:2}}:{})});
+    for(const[q,add]of[[vs,'addVideoChunk'],[as,'addAudioChunk']])for(let k=0;k<q.length;k++){muxer[add](...q[k]);q[k]=null}
+    muxer.finalize();const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});return{blob,dur,au:as.length>0,cut,fail,quiet};
   }
   finally{$('mvStop').disabled=false;cap=null;cx=main;if(saved||seq)runEnd();for(const e of[enc,aenc])if(e&&e.state!=='closed')e.close();}
 }
