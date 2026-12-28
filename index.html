@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>トーナメント抽選ツール</title>
+<title>抽選ツール</title>
 <style>
 html,body{height:100%;margin:0}
 body{display:flex;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif}
@@ -217,7 +217,7 @@ function drawGroups(){
   cx.globalAlpha=1}
 const groupText='グループ分けが決まりました';
 function showGroups(){
-  const on=!!grp;$('panel').classList.toggle('grp',on);$('kind').value=on?'group':'tour';document.title=on?'グループ抽選ツール':'トーナメント抽選ツール';
+  const on=!!grp;$('panel').classList.toggle('grp',on);$('kind').value=on?'group':'tour';
   const o=$('order').options;o[1].textContent=on?'グループ順（逆引き抽選）':'枠順（逆引き抽選）';o[2].textContent=on?'各グループに 1 人ずつ（逆引き抽選）':'カードの片方ずつ（逆引き歯抜け抽選）';$('grpNumL').hidden=$('grpMode').value!=='num';$('grpPerL').hidden=$('grpMode').value!=='per';grpWas=GSET.map(k=>$(k).value);if(!on)return;
   const a=grp.sizes,x=a[0],y=a.at(-1),k=a.filter(v=>v===x).length;$('grpMsg').textContent=`${a.length} グループ（${x===y?x+' 人ずつ':`${letters(0)}${k>1?'〜'+letters(k-1):''} は ${x} 人、${letters(k)}${a.length-k>1?'〜'+letters(a.length-1):''} は ${y} 人`}）。`}
 const GSET=['kind','grpMode','grpNum','grpPer'];let grpWas=[];
