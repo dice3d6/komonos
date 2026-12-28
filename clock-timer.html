@@ -34,7 +34,27 @@ input[type=number]{width:62px}input[type=number],input[type=time],input[type=tex
 #note{min-height:1.6em;font-size:14px}
 #home{color:#1d6b41;margin-right:auto}
 :focus-visible{outline:3px solid #d9a441;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.blink #time{animation:none}}
+/* タイル */
+#board{position:relative;display:flex;flex-direction:column;height:420px;margin:12px;overflow:hidden;background:#0b111c;color:#fff;user-select:none}
+.mini #board{position:fixed;inset:0;height:auto;margin:0}
+#grid{flex:1;min-height:0;display:grid;gap:4px;padding:4px 4px 0;touch-action:none}
+.tile{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:8px;font-family:system-ui,'Segoe UI','Hiragino Sans',Meiryo,sans-serif}
+.tile .num{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:8px;background:none;color:inherit;display:flex;align-items:center;justify-content:center;white-space:pre;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;cursor:default}
+.tile button.num{cursor:pointer}.tile .num:focus-visible{outline-offset:-4px}
+.tile .num small{font-size:.4em;font-weight:700;align-self:flex-end}
+.tile .name{position:absolute;left:10px;right:34px;top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;pointer-events:none}
+.tile .ctl{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.tile .ctl button,.tile .more{padding:2px 10px;border:0;background:#000a;color:#fff;font-size:13px;pointer-events:auto}
+.tile .more{position:absolute;right:4px;top:4px;padding:0 8px}
+@media(hover:hover){.tile:not(:hover):not(:focus-within) :is(.ctl,.more){opacity:0}}
+.tiny .ctl,.noname .name{display:none}
+.tile.wait .num{opacity:.62}.tile.done{background:#ffd23f!important;color:#1c2b22}.tile.ring .num{animation:blink 1s steps(1) 6}.tile.drag{opacity:.6}
+#addTile{flex:none;border:0;border-radius:0;padding:1px;background:none;color:#b9c6d8;font-size:13px}#addTile:hover{color:#fff}
+#editor{position:absolute;inset:0;overflow:auto;padding:8px 14px;background:#f3f7f2;color:#1c2b22;user-select:auto}
+#editor .row{margin:6px 0}#eName{flex:1;min-width:90px}
+#eColors label{position:relative;width:30px;height:30px}#eColors input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}#eColors span{display:block;height:100%;border-radius:6px;border:3px solid #f3f7f2}#eColors input:checked+span{box-shadow:0 0 0 3px #1c2b22}#eColors input:focus-visible+span{outline:3px solid #d9a441;outline-offset:3px}
+#eOk{border-color:#23774a;background:#23774a;color:#fff;font-weight:bold}
+@media(prefers-reduced-motion:reduce){.blink #time,.tile.ring .num{animation:none}}
 </style></head><body>
 <div id="main">
   <div id="stage"><div id="label"></div><div id="time" role="timer"></div><div id="sub"></div><canvas id="confetti" hidden></canvas></div>
@@ -69,8 +89,22 @@ input[type=number]{width:62px}input[type=number],input[type=time],input[type=tex
       </div>
       <div class="row"><label><input id="warn" type="checkbox"> <span data-en="Change color at 1 min and 10 s left">残り 1 分と 10 秒で色を変える</span></label></div>
     </div>
+    <h2 data-en="Tiles">タイル</h2>
+    <div class="row"><button id="tiles" type="button"></button></div>
+    <div data-en="Lines up clocks and any number of timers in one small window. They run separately from the timers above.">時計と複数のタイマーを、1 つの小窓に並べます。上のタイマーとは別に動きます。</div>
     <div class="row"><button id="pop" type="button" data-en="Pop out">小窓に移す</button><button id="hide" type="button" data-en="Hide the panel (P)">パネルを隠す（P）</button></div>
   </div>
+</div>
+<div id="board" hidden>
+  <div id="grid"></div><button id="addTile" type="button" data-en="＋ Add a tile">＋ タイルを足す</button>
+  <form id="editor" hidden>
+    <div class="row"><select id="eKind" aria-label="種類" data-en-label="Kind"><option value="clock" data-en="Clock">時刻</option><option value="down" data-en="Countdown">カウントダウン</option><option value="until" data-en="Until a time">目標時刻まで</option><option value="up" data-en="Stopwatch">ストップウォッチ</option></select><input id="eName" type="text" maxlength="40" placeholder="名前（省ける）" aria-label="名前" data-en-label="Name"></div>
+    <div class="row" id="eDur"><label><input id="eh" type="number" min="0" max="99"> <span data-en="h">時間</span></label><label><input id="em" type="number" min="0" max="59"> <span data-en="min">分</span></label><label><input id="es" type="number" min="0" max="59"> <span data-en="s">秒</span></label></div>
+    <div class="row" id="eUntil"><label><input id="eAt" type="time"> <span data-en="target time">まで</span></label></div>
+    <div class="row" id="eColors"></div>
+    <div class="row"><button id="eOk"></button><button id="eCancel" type="button" data-en="Cancel">やめる</button></div>
+    <div class="row" id="eOld"><button id="ePrev" type="button" data-en="Move back">前へ</button><button id="eNext" type="button" data-en="Move forward">後ろへ</button><button id="eDel" type="button" data-en="Delete">削除</button></div>
+  </form>
 </div>
 <script>
 // 操作パネルは小窓（別の文書）へ移ることがあるので、要素は最初に全部覚えておく
@@ -79,7 +113,7 @@ const EL=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,
 const query=new URLSearchParams(location.search),english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(query.get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
 const J=(ja,en)=>english?en:ja;
 document.documentElement.lang=J('ja','en');
-if(english){document.title='Clock & Timer - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);$('text').placeholder='On a break'}
+if(english){document.title='Clock & Timer - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);$('text').placeholder='On a break';$('eName').placeholder='Name (optional)'}
 if(query.has('lang'))$('home').href='index.html?lang='+J('ja','en');
 $('home').onclick=e=>{e.preventDefault();location.href=$('home').getAttribute('href')};
 $('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
@@ -100,25 +134,36 @@ let st={mode:'clock',h12:false,sec:true,date:true,now:true,snd:true,warn:true,te
   for(const k of ['size','over','fx'])if(![...$(k).options].some(e=>e.value===st[k]))st[k]=$(k).options[0].value})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const counting=()=>st.mode==='down'||st.mode==='until';
-const running=()=>st.mode==='up'?st.up.start!==null:counting()&&st[st.mode].end!==null;
-const target=()=>{const[h,m]=st.at.split(':').map(Number),d=new Date(Date.now());d.setHours(h||0,m||0,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);return d};
+const running=()=>st.mode!=='clock'&&activeOf(st.mode,st[st.mode]);
+// 計算はタイマー 1 つずつに対して行う。s は {end, left, start, acc} のうち、種類に要るものだけを持つ
+const targetOf=at=>{const[h,m]=at.split(':').map(Number),d=new Date(Date.now());d.setHours(h||0,m||0,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);return d.getTime()};
+const activeOf=(kind,s)=>kind==='up'?s.start!==null:kind!=='clock'&&s.end!==null;
 // 残り（超えたら負）。動いていなければ、始めたときの長さ
-function left(){const t=Date.now();return st.mode==='down'?(st.down.end!==null?st.down.end-t:st.down.left??st.dur):(st.until.end??target().getTime())-t}
-const elapsed=()=>st.up.acc+(st.up.start!==null?Date.now()-st.up.start:0);
+const leftOf=(kind,s,dur,at)=>kind==='down'?(s.end!==null?s.end-Date.now():s.left??dur):(s.end??targetOf(at))-Date.now();
+const spentOf=s=>s.acc+(s.start!==null?Date.now()-s.start:0);
+const overOf=(kind,s,dur,at)=>(kind==='down'||kind==='until')&&s.end!==null&&leftOf(kind,s,dur,at)<=0;
+const idleOf=kind=>kind==='up'?{start:null,acc:0}:kind==='down'?{end:null,left:null}:{end:null};
+// 開始・一時停止・再開。終わった後に押すと、最初に戻る
+function flipOf(kind,s,dur,at){
+  if(kind==='up')return s.start!==null?{start:null,acc:spentOf(s)}:{start:Date.now(),acc:s.acc};
+  if(overOf(kind,s,dur,at))return idleOf(kind);
+  if(kind==='until')return{end:s.end!==null?null:targetOf(at)};
+  const l=leftOf(kind,s,dur,at);return s.end!==null?{end:null,left:l}:l>0?{end:Date.now()+l,left:null}:s;
+}
+function digitsOf(kind,s,dur,at){
+  if(kind==='up')return hms(Math.floor(spentOf(s)/1000));
+  const l=leftOf(kind,s,dur,at);return l>0?hms(Math.ceil(l/1000)):st.over==='count'&&activeOf(kind,s)?'+'+hms(Math.floor(-l/1000)):hms(0);
+}
+const left=()=>leftOf(st.mode,st[st.mode],st.dur,st.at),elapsed=()=>spentOf(st.up);
 const over=()=>counting()&&running()&&left()<=0;
 
 function toggle(){
-  audio();const t=Date.now();
-  if(st.mode==='clock')return;
-  if(st.mode==='up')st.up=st.up.start!==null?{start:null,acc:elapsed()}:{start:t,acc:st.up.acc};
-  else if(st.mode==='until')st.until.end=st.until.end!==null?null:target().getTime();
-  else if(over())st.down={end:null,left:null};
-  else if(st.down.end!==null)st.down={end:null,left:left()};
-  else if(left()>0)st.down={end:t+left(),left:null};
+  audio();if(st.mode==='clock')return;
+  st[st.mode]=flipOf(st.mode,st[st.mode],st.dur,st.at);
   if(counting())st.fired[st.mode]=false;
   quiet();save();render();
 }
-function reset(){if(st.mode==='up')st.up={start:null,acc:0};else if(counting()){st[st.mode]=st.mode==='down'?{end:null,left:null}:{end:null};st.fired[st.mode]=false}quiet();save();render()}
+function reset(){if(st.mode!=='clock')st[st.mode]=idleOf(st.mode);if(counting())st.fired[st.mode]=false;quiet();save();render()}
 function begin(ms){audio();st.dur=ms;st.down={end:Date.now()+ms,left:null};st.fired.down=false;quiet();save();render()}
 function shift(ms){
   const t=Date.now(),d=st.down,cap=x=>Math.min(100*60*MIN-1000,Math.max(0,x));
@@ -134,9 +179,7 @@ const hms=s=>(s>=3600?Math.floor(s/3600)+':'+z(Math.floor(s/60)%60):z(Math.floor
 function clock(){const d=new Date(Date.now()),h=d.getHours(),tail=':'+z(d.getMinutes())+(st.sec?':'+z(d.getSeconds()):'');return st.h12?[J(h<12?'午前 ':'午後 ',''),(h%12||12)+tail,J('',h<12?' AM':' PM')]:['',z(h)+tail,'']}
 const dateText=()=>new Intl.DateTimeFormat(J('ja-JP','en-US'),{month:'long',day:'numeric',weekday:'short'}).format(new Date(Date.now()));
 function main(){
-  if(st.mode==='clock')return clock();
-  if(st.mode==='up')return['',hms(Math.floor(elapsed()/1000)),''];
-  const l=left();return['',l>0?hms(Math.ceil(l/1000)):st.over==='count'&&running()?'+'+hms(Math.floor(-l/1000)):hms(0),''];
+  return st.mode==='clock'?clock():['',digitsOf(st.mode,st[st.mode],st.dur,st.at),''];
 }
 const dims=()=>st.size.split('×').map(Number);
 const put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
@@ -146,7 +189,7 @@ function draw(){
   if(key!==shown){shown=key;const s=t=>{const e=document.createElement('small');e.textContent=t;return e};$('time').replaceChildren(...[a&&s(a),b,c&&s(c)].filter(Boolean))}
   put($('label'),st.text);put($('sub'),st.mode==='clock'?(st.date?dateText():''):st.now?clock().join(''):'');
   $('label').hidden=!st.text;$('sub').hidden=!$('sub').textContent;
-  const sec=Math.ceil(left()/1000),total=st.mode==='down'?st.dur:Infinity;
+  const sec=counting()?Math.ceil(left()/1000):0,total=st.mode==='down'?st.dur:Infinity;
   $('time').style.color=st.warn&&counting()&&running()?(sec<=10?'#ff4d4d':sec<=60&&total>MIN?'#ffb000':''):'';
   // 桁や文字が変わったときだけ、大きさを合わせ直す
   const f=[key,$('label').textContent,$('sub').textContent].join('|').replace(/\d/g,'0')+st.size+st.scale;if(f!==shape){shape=f;fit()}
@@ -162,7 +205,7 @@ function fit(){
   $('time').style.fontSize=size+'px';
   for(const e of on)if(e!==$('time'))e.style.fontSize=Math.min(size*.25,w*.94/wide[e.id])+'px';
 }
-const tomorrow=()=>st.mode==='until'&&!over()&&new Date(st.until.end??target()).getDate()!==new Date(Date.now()).getDate();
+const tomorrow=()=>st.mode==='until'&&!over()&&new Date(st.until.end??targetOf(st.at)).getDate()!==new Date(Date.now()).getDate();
 function buttons(){
   for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===st.mode);
   for(const e of $('panel').querySelectorAll('[data-for]'))e.hidden=!e.dataset.for.split(' ').includes(st.mode);
@@ -220,12 +263,110 @@ const press=e=>{audio();if(e.detail>0){const b=e.target.closest?.('button,input[
 for(const w of [window]){w.addEventListener('keydown',keys);w.addEventListener('click',press)}
 addEventListener('resize',pin);
 $('pop').hidden=!('documentPictureInPicture'in window);
+// 小窓はブラウザに 1 つだけ。別のものを出すと、前の小窓は閉じて pagehide で元に戻る
+async function openMini(node,size,back){
+  const w=await documentPictureInPicture.requestWindow(size);
+  w.document.documentElement.lang=document.documentElement.lang;w.document.title=document.title;w.document.head.append(document.querySelector('style').cloneNode(true));w.document.body.className='mini';w.document.body.append(node);
+  w.addEventListener('click',press);w.addEventListener('pagehide',back);return w;
+}
 $('pop').onclick=async()=>{
-  if(documentPictureInPicture.window){documentPictureInPicture.window.close();return}
-  const w=await documentPictureInPicture.requestWindow({width:380,height:640});
-  w.document.documentElement.lang=document.documentElement.lang;w.document.title=document.title;w.document.head.append(document.querySelector('style').cloneNode(true));w.document.body.append($('panel'));
-  w.addEventListener('keydown',keys);w.addEventListener('click',press);$('pop').textContent=J('元に戻す','Put back');$('hide').hidden=true;pin();
-  w.addEventListener('pagehide',()=>{$('main').append($('panel'));$('pop').textContent=J('小窓に移す','Pop out');$('hide').hidden=false;pin()});
+  if($('panel').ownerDocument!==document){documentPictureInPicture.window.close();return}
+  const w=await openMini($('panel'),{width:380,height:640},()=>{$('main').append($('panel'));$('pop').textContent=J('小窓に移す','Pop out');$('hide').hidden=false;pin()});
+  w.addEventListener('keydown',keys);$('pop').textContent=J('元に戻す','Put back');$('hide').hidden=true;pin();
 };
-render();setInterval(draw,100);
+
+// ---- タイル。1 画面表示とは別のタイマーを、1 つの小窓に並べる ----
+const TKEY='clock-timer-tiles',MAX=12,COLORS=[['#1c2b45',J('紺','Navy')],['#1d5c3c',J('緑','Green')],['#7a2436',J('赤','Red')],['#57308a',J('紫','Purple')],['#7a4a12',J('茶','Brown')],['#3a4248',J('灰','Gray')]];
+const newTile=(kind,o={})=>({kind,name:'',color:0,dur:5*MIN,at:'20:00',s:idleOf(kind),fired:false,...o});
+let tiles=[newTile('clock'),newTile('down',{color:1})];
+(()=>{let o;try{o=JSON.parse(localStorage.getItem(TKEY))}catch{}if(!Array.isArray(o))return;
+  const num=v=>Number.isFinite(v)?v:null;
+  tiles=o.filter(t=>t&&MODES.includes(t.kind)).slice(0,MAX).map(t=>{const s=t.s||{},k=t.kind;return newTile(k,{name:typeof t.name==='string'?t.name.slice(0,40):'',color:COLORS[t.color]?t.color:0,dur:num(t.dur)??5*MIN,at:/^\d\d:\d\d$/.test(t.at)?t.at:'20:00',fired:t.fired===true,s:k==='up'?{start:num(s.start),acc:num(s.acc)??0}:k==='down'?{end:num(s.end),left:num(s.left)}:{end:num(s.end)}})})})();
+const saveTiles=()=>{try{localStorage.setItem(TKEY,JSON.stringify(tiles.map(({el,ink,...t})=>t)))}catch{}};
+const args=t=>[t.kind,t.s,t.dur,t.at];
+const tag=(name,cls,text)=>{const e=document.createElement(name);if(cls)e.className=cls;if(text)e.textContent=text;if(name==='button')e.type='button';return e};
+const setTile=(t,s)=>{t.s=s;t.fired=false;t.el?.classList.remove('ring');saveTiles();drawTiles()};
+function build(t){
+  const e=t.el=tag('div','tile'),still=t.kind==='clock',num=tag(still?'div':'button','num'),more=tag('button','more','…');
+  e.style.background=COLORS[t.color][0];e.append(num,tag('div','name',t.name));more.onclick=()=>edit(t);more.setAttribute('aria-label',J((t.name||'タイル')+'を変える','Edit '+(t.name||'tile')));
+  if(!still){const c=tag('div','ctl'),go=tag('button','go'),back=tag('button','',J('最初に戻す','Reset'));num.onclick=go.onclick=()=>{audio();setTile(t,flipOf(...args(t)))};back.onclick=()=>setTile(t,idleOf(t.kind));c.append(go,back);e.append(c)}
+  e.append(more);t.ink='';return e;
+}
+function renderTiles(){$('grid').replaceChildren(...tiles.map(build));$('addTile').hidden=tiles.length>=MAX;board='';drawTiles()}
+let board='';
+function drawTiles(){
+  const on=!$('board').hidden;let ring=false;
+  for(const t of tiles){
+    const done=overOf(...args(t));
+    if(done&&!t.fired){t.fired=true;saveTiles();if(leftOf(...args(t))>-3000){ring=true;const e=t.el;if(e){e.classList.add('ring');setTimeout(()=>e.classList.remove('ring'),6000)}}}
+    if(!on||!t.el)continue;
+    const[a,b,c]=t.kind==='clock'?clock():['',digitsOf(...args(t)),''],ink=[a,b,c].join('|');
+    if(ink!==t.ink){t.ink=ink;t.el.firstChild.replaceChildren(...[a&&tag('small','',a),b,c&&tag('small','',c)].filter(Boolean))}
+    t.el.classList.toggle('done',done);
+    if(t.kind!=='clock'){const run=activeOf(t.kind,t.s),part=t.kind==='up'?t.s.acc>0:t.kind==='down'&&t.s.left!==null;t.el.classList.toggle('wait',!run);
+      const go=t.el.querySelector('.go'),w=done?J('終わる','Done'):run?(t.kind==='until'?J('やめる','Cancel'):J('一時停止','Pause')):part?J('再開','Resume'):J('開始','Start');if(go.textContent!==w){go.textContent=w;t.el.firstChild.title=w}}
+  }
+  if(ring&&st.snd)chime();
+  if(!on)return;
+  // 桁の数か窓の大きさが変わったときだけ、並べ直す
+  const g=$('grid'),W=g.clientWidth-8,H=g.clientHeight-4,key=[W,H,...tiles.map(t=>t.ink.replace(/\d/g,'0'))].join();
+  if(key!==board&&W>0&&H>0){board=key;arrange(W,H)}
+}
+// 列の数は、数字が一番大きくなるものを選ぶ
+function arrange(W,H){
+  const n=tiles.length;if(!n)return;
+  const wide=tiles.map(t=>{const e=t.el.firstChild,q=e.ownerDocument.createRange();e.style.fontSize='100px';q.selectNodeContents(e);return q.getBoundingClientRect().width/100||1}),max=Math.max(...wide);
+  let best=null;
+  for(let c=1;c<=n;c++){const rows=Math.ceil(n/c),w=(W-(c-1)*4)/c,h=(H-(rows-1)*4)/rows,f=Math.min(w*.88/max,h*.52);if(!best||f>best.f+.5)best={c,rows,w,h,f}}
+  const g=$('grid');g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;g.style.gridTemplateRows=`repeat(${best.rows},minmax(0,1fr))`;
+  g.classList.toggle('tiny',best.h<105||best.w<150);g.classList.toggle('noname',best.h<48||best.h<72&&best.w<180);
+  // 桁の少ないタイルは少し大きくしてよいが、大きさがばらつきすぎないようにする
+  tiles.forEach((t,i)=>{t.el.firstChild.style.fontSize=Math.min(best.w*.88/wide[i],best.h*.52,best.f*1.3)+'px';t.el.children[1].style.fontSize=Math.max(11,Math.min(26,best.h*.13))+'px'});
+}
+// 並べ替え。少し動かすまでは、クリックとして扱う
+let grab=null,dragged=false;
+$('grid').addEventListener('pointerdown',e=>{dragged=false;const el=e.target.closest('.tile');if(e.button===0&&el&&!e.target.closest('.more,.ctl button'))grab={t:tiles.find(t=>t.el===el),x:e.clientX,y:e.clientY,on:false}});
+$('grid').addEventListener('pointermove',e=>{
+  if(!grab)return;if(!grab.on){if(Math.hypot(e.clientX-grab.x,e.clientY-grab.y)<8)return;grab.on=dragged=true;$('grid').setPointerCapture(e.pointerId);grab.t.el.classList.add('drag')}
+  const i=tiles.findIndex(t=>{const b=t.el.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom});
+  if(i>=0&&tiles[i]!==grab.t)moveTile(grab.t,i)});
+for(const k of ['pointerup','pointercancel'])$('grid').addEventListener(k,()=>{if(grab?.on)grab.t.el.classList.remove('drag');grab=null});
+$('grid').addEventListener('click',e=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault()}},true);
+function moveTile(t,i){tiles.splice(tiles.indexOf(t),1);tiles.splice(i,0,t);tiles.forEach((x,k)=>x.el.style.order=k);board='';saveTiles();drawTiles()}
+// 追加と変更
+let editing=null;
+COLORS.forEach(([c,name],i)=>{const l=tag('label'),b=tag('input'),p=tag('span');b.type='radio';b.name='color';b.value=i;b.setAttribute('aria-label',name);l.title=name;p.style.background=c;l.append(b,p);$('eColors').append(l)});
+const eKinds=()=>{$('eDur').hidden=$('eKind').value!=='down';$('eUntil').hidden=$('eKind').value!=='until'};
+function edit(t){
+  editing=t;const o=t||newTile('down',{color:tiles.length%COLORS.length}),s=Math.round(o.dur/1000);
+  $('eKind').value=o.kind;$('eName').value=o.name;$('eh').value=Math.floor(s/3600);$('em').value=Math.floor(s/60)%60;$('es').value=s%60;$('eAt').value=o.at;$('eColors').querySelectorAll('input')[o.color].checked=true;
+  $('eOk').textContent=t?J('変える','Apply'):J('足す','Add');$('eOld').hidden=!t;order();eKinds();$('editor').hidden=false;$('eKind').focus();
+}
+const order=()=>{const i=tiles.indexOf(editing);$('ePrev').disabled=i<=0;$('eNext').disabled=i<0||i===tiles.length-1};
+const endEdit=()=>{$('editor').hidden=true;editing=null};
+$('eKind').onchange=eKinds;$('eCancel').onclick=endEdit;$('addTile').onclick=()=>edit(null);
+$('editor').onsubmit=e=>{
+  e.preventDefault();const n=(id,max)=>Math.min(max,Math.max(0,Math.floor(+$(id).value||0))),o={kind:$('eKind').value,name:$('eName').value.trim(),color:+$('eColors').querySelector('input:checked').value,dur:(n('eh',99)*3600+n('em',59)*60+n('es',59))*1000,at:$('eAt').value||'20:00'};
+  if(o.kind==='down'&&!o.dur){$('em').focus();return}
+  if(!editing)tiles.push(newTile(o.kind,o));
+  // 名前と色だけの変更なら、動いているタイマーは止めない
+  else{const same=o.kind===editing.kind&&(o.kind!=='down'||o.dur===editing.dur)&&(o.kind!=='until'||o.at===editing.at);Object.assign(editing,o,same?{}:{s:idleOf(o.kind),fired:false})}
+  endEdit();saveTiles();renderTiles();
+};
+$('ePrev').onclick=()=>{moveTile(editing,tiles.indexOf(editing)-1);order()};$('eNext').onclick=()=>{moveTile(editing,tiles.indexOf(editing)+1);order()};
+$('eDel').onclick=()=>{tiles.splice(tiles.indexOf(editing),1);endEdit();saveTiles();renderTiles()};
+$('board').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!$('editor').hidden){e.preventDefault();endEdit()}});
+// 開け閉め。閉じても、タイマーは止めない
+const PIP='documentPictureInPicture'in window;
+const tilesLabel=()=>{$('tiles').textContent=$('board').hidden?J(PIP?'タイルを小窓で開く':'タイルを表示する',PIP?'Open tiles in a small window':'Show tiles'):J('タイルを閉じる','Close the tiles')};
+const closeTiles=()=>{$('board').hidden=true;endEdit();document.body.append($('board'));tilesLabel()};
+$('tiles').onclick=async()=>{
+  audio();
+  if(!$('board').hidden){if($('board').ownerDocument!==document)documentPictureInPicture.window.close();else closeTiles();return}
+  if(PIP){const w=await openMini($('board'),{width:460,height:220},closeTiles);w.addEventListener('resize',drawTiles);w.setInterval(tick,100)} // 裏に回ったページは間引かれるので、見えている小窓からも動かす
+  $('board').hidden=false;tilesLabel();renderTiles();
+};
+tilesLabel();
+const tick=()=>{draw();drawTiles()};
+render();setInterval(tick,100);
 </script></body></html>

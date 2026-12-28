@@ -421,6 +421,21 @@ Shows the time or the time left in large digits, for breaks, waiting screens and
   - You are alerted at 0 only while that kind is on the screen
 - The time follows the clock of your computer
 
+To line up clocks and several timers in a small window (tiles):
+
+![Tiles with the time and three timers](images/clock_tiles.jpg)
+
+1. Press “Open tiles in a small window” in the panel. In Chrome and Edge, a small window opens and stays on top. In other browsers, the tiles appear at the bottom of the page
+2. Press “＋ Add a tile” and choose the kind, name, length and color. Up to 12 tiles, with as many of the same kind as you like
+
+- Change the shape of the window and the tiles rearrange so the digits are as large as possible
+- Click the digits to start and pause. “Reset” and “…” (edit and delete) appear when you point at a tile
+- Drag a tile to move it, or use “Move back” and “Move forward” under “…”
+- At 0 a tile blinks with a chime, and stays yellow until you click it
+- Tiles run separately from the timers on the main screen. They share the settings for stopping at 0 or counting on, the chime, the 12-hour format and clock seconds
+- Closing the small window does not stop the timers. Closing the page closes the small window too, but the timers carry on when you open it again
+- Only one small window can be open. Popping out the panel closes the tiles
+
 Keys: Space starts and pauses, R resets, P hides the panel (click the screen to bring it back).
 
 With OBS and other streaming tools:
