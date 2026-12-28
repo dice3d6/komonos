@@ -111,7 +111,8 @@ function columns(n){
   for(let l=L-2;l>=0;l--)for(let i=0;i<2**l;i++)NX[l][i]=(NX[l+1][2*i]+NX[l+1][2*i+1])/2;
   NX[0][0]=W/2;GAP=NX.map((xs,l)=>l===L?CW:l===L-1?Math.min(2*CW,W):gapOf(xs,0,W));
 }
-const lines=()=>$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,64);
+// 名前は文字の形を NFC に揃える（Mac のファイル名は濁点が分かれていることがあり、見た目が同じでも一致しないため）
+const lines=()=>$('names').value.normalize().split('\n').map(s=>s.trim()).filter(Boolean).slice(0,64);
 
 function reset(from){
   const names=from?from.map(b=>b.name):lines();while(names.length<2)names.push('参加者'+(names.length+1));
@@ -752,7 +753,7 @@ async function addSamples(){
 async function addFiles(files){
   let a=lines(),bad=0,over=0;files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
   if($('names').value.trim()===NAMES.slice(0,a.length).join('\n'))a=[];   // 見本の名前のままなら置き換える
-  for(const f of files){const base=f.name.replace(/\.[^.]+$/,'').trim()||'画像';let name=base,i=2;while(a.includes(name)&&pics.has(name))name=base+' '+i++;   // 同じ名前の人がいて画像がまだなら、その人の画像にする
+  for(const f of files){const base=f.name.normalize().replace(/\.[^.]+$/,'').trim()||'画像';let name=base,i=2;while(a.includes(name)&&pics.has(name))name=base+' '+i++;   // 同じ名前の人がいて画像がまだなら、その人の画像にする
     if(a.length>=64&&!a.includes(name)){over++;continue}
     const url=URL.createObjectURL(f);try{const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=url});const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),src=document.createElement('canvas');src.width=Math.max(1,Math.round(im.naturalWidth*k));src.height=Math.max(1,Math.round(im.naturalHeight*k));src.getContext('2d').drawImage(im,0,0,src.width,src.height);
       const p=picFrom(src);pics.set(name,p);if(!a.includes(name))a.push(name)}catch{bad++}finally{URL.revokeObjectURL(url)}}
@@ -766,7 +767,7 @@ function showPics(){
     c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
     c.onpointermove=e=>{if(!c.hasPointerCapture(e.pointerId))return;const k=Math.min(p.src.width,p.src.height)/p.zoom/74;p.cx-=e.movementX*k;p.cy-=e.movementY*k;bake(p);paint()};
     c.addEventListener('wheel',e=>{e.preventDefault();p.zoom=Math.max(1,Math.min(6,p.zoom*Math.exp(-e.deltaY*.002)));bake(p);paint()},{passive:false});
-    let cur=name;t.onchange=()=>{const v=t.value.trim(),a=lines();if(!v||a.includes(v)){t.value=cur;return}
+    let cur=name;t.onchange=()=>{const v=t.value.normalize().trim(),a=lines();if(!v||a.includes(v)){t.value=cur;return}
       a[a.indexOf(cur)]=v;$('names').value=a.join('\n');pics.delete(cur);pics.set(v,p);for(const q of balls)if(q.pic===p)q.name=v;cur=v};
     el.append(c,t);box.append(el)}
 }
