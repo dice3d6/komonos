@@ -38,7 +38,7 @@ body.drag #stage{outline:4px dashed var(--gold);outline-offset:-8px}[hidden]{dis
 <div class="bar" id="bar"><button id="duelGo" hidden>次へ</button><button id="start">ドラムを回す</button><button id="skip" class="sub">残りを一気に決める</button><button id="auto" class="sub">勝敗をおまかせ</button><button id="undo" class="sub">勝敗を戻す</button><button id="reset" class="sub">最初から</button></div>
 <div class="bar" id="viewBar" hidden></div><div class="bar" id="ctl" hidden></div></section>
 <section class="lk"><h2>進め方</h2><div class="bar"><label class="dr">見せ方 <select id="mode" autocomplete="off"><option value="all">1 人ずつ追う</option><option value="rain">さみだれ</option></select></label><label class="dr" id="contL"><input type="checkbox" id="cont" autocomplete="off"> 続けて回す</label></div>
-<div class="bar dr"><label>ドラム <select id="drumType" autocomplete="off"><option value="slide">横に流れる</option><option value="roll">縦に回る</option></select></label></div>
+<div class="bar dr"><label>ドラム <select id="drumType" autocomplete="off"><option value="slide">横に流れる</option><option value="roll">縦に回る</option></select></label><label id="lineL">並べる人数 <select id="lineN" autocomplete="off"><option value="3">3 人</option><option value="5" selected>5 人</option><option value="7">7 人</option></select></label></div>
 <div class="bar dr"><button id="shuf" class="sub">ドラムをシャッフル</button><label><input type="checkbox" id="mixEach" autocomplete="off"> 回すたびにシャッフル</label><label><input type="checkbox" id="mixAuto" autocomplete="off" checked> 自動シャッフル</label></div>
 <div class="bar dr"><label>対戦決定のクローズアップ <select id="duelLen" autocomplete="off"><option value="0">出さない</option><option value="2.5">短め</option><option value="4" selected>ふつう</option><option value="6">長め</option><option value="stop">停止（押すまで）</option></select></label></div>
 <div class="bar"><label>速さ <select id="speed"><option value=".6">ゆっくり</option><option value="1" selected>ふつう</option><option value="1.8">はやい</option><option value="3">とてもはやい</option></select></label><label><input type="checkbox" id="snd" checked> 音</label></div></section>
@@ -180,9 +180,9 @@ function flow(dt){
   // 続けて回すときも、次を回す前に 1 回は入れ替えを見せる
   if($('mixAuto').checked&&$('cont').checked&&drawn&&!drum.mixed&&!rush&&!rep&&drum.list.length>1){Object.assign(drum,{mixed:true,st:'once',t:0,nx:.35});return}
   drum.mixed=drum.auto=false;drum.hold=0;
-  const n=drum.list.length,k=rep?drum.list.indexOf(balls[rep.draws[drawn].b]):Math.floor(rnd()*n),from=((drum.pos%n)+n)%n;far=slide()?rush?4:n>9&&n<20?8:14:rush?7:22;let to=k;while(to<from+far)to+=n;
+  const n=drum.list.length,k=rep?drum.list.indexOf(balls[rep.draws[drawn].b]):Math.floor(rnd()*n),from=((drum.pos%n)+n)%n;fast=Math.max(4,lineN()),far=slide()?rush?n>fast+1?fast:3:n>9&&n<20?8:14:rush?7:22;let to=k;while(to<from+far)to+=n;
   // 横に流すときは、人数が多くても流れる量を増やさない（速すぎてちらつくため）。当たる人のコマを、画面の外の止まる位置へ入れ替えておく
-  drum.swap=null;if(slide()&&n>(rush?5:19)){to=Math.round(from)+far+(rush?0:Math.floor(rnd()*Math.min(5,n-18)));const d=((k-from)%n+n)%n;drum.swap={k,at:!rush&&(d<4.5||d>n-4.5)?from+8:-1}}
+  drum.swap=null;if(slide()&&n>(rush?fast+1:19)){to=Math.round(from)+far+(rush?0:Math.floor(rnd()*Math.min(5,n-18)));const d=((k-from)%n+n)%n;drum.swap={k,at:!rush&&(d<4.5||d>n-4.5)?from+8:-1}}
   Object.assign(drum,{from,to,t:0,ease:slide()?2.4:3.2,dur:rush?.42:n===1?.9:(slide()?2.3:1.9)+rnd()*.5,st:'spin'});
 }
 // ドラムのコマを並べ替える。誰が当たるかは並びと関係なく同じ確率で決まる
@@ -192,7 +192,7 @@ function mixDrum(){
 }
 // 見えているコマを every 秒ごとに別のコマと入れ替える。入れ替わったコマは左右から差し込まれる
 function riffle(dt,every,speed,sound,len=.22){
-  drum.pos+=dt*speed;drum.nx=(drum.nx||0)-dt;if(drum.nx>0)return;drum.nx=every;const a=drum.list,n=a.length,i=((Math.round(drum.pos)+Math.floor(rnd()*3)-1)%n+n)%n,j=(i+1+Math.floor(rnd()*(n-1)))%n,d=rnd()<.5?-1:1;
+  drum.pos+=dt*speed;drum.nx=(drum.nx||0)-dt;if(drum.nx>0)return;drum.nx=every;const a=drum.list,n=a.length,m=lineN()>>1,i=((Math.round(drum.pos)+Math.floor(rnd()*(2*m+1))-m)%n+n)%n,j=(i+1+Math.floor(rnd()*(n-1)))%n,d=rnd()<.5?-1:1;
   [a[i],a[j]]=[a[j],a[i]];a[i].in={t:clock,d,len};a[j].in={t:clock,d:-d,len};if(sound)snd('tick')
 }
 // 自動シャッフル: 次に回すのを待っている間だけ動く。回す操作が来たらその場で回り始める
@@ -298,19 +298,21 @@ function ball(b,x,y,r,text=true){cx.save();cx.translate(x,y);cx.scale(r/R0,r/R0)
   cx.save();cx.rotate(b.a);if(b.pic)cx.drawImage(b.pic.tex,-R0*.88,-R0*.88,R0*1.76,R0*1.76);else{cx.beginPath();cx.arc(0,0,R0*.74,0,7);cx.fillStyle='#fffaf0';cx.fill();if(text){const t=short(b.name);cx.fillStyle='#1b1b1b';cx.font=`bold ${Math.min(t===b.name?17:22,38/Math.max(t===b.name?2:1,[...t].length))}`+FONT;cx.fillText(t,0,1,33)}}cx.restore();
   const g=cx.createRadialGradient(-8,-10,1,0,0,R0);g.addColorStop(0,`rgba(255,255,255,${b.pic?.45:.75})`);g.addColorStop(.35,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,.38)');cx.beginPath();cx.arc(0,0,R0,0,7);cx.fillStyle=g;cx.fill();cx.restore()}
 // 横に流れるドラム: コマの大きさと比率は縦のドラムの中央のコマと同じ。帯が画面の端から端まで続き、中央の枠に止まった人が当たる
-const slide=()=>$('drumType').value==='slide',SW=DR.w,slideH=()=>DR.ih>66?125:80,drumZoom=()=>slide()?1.5:1.9,drumH=()=>slide()?slideH():DR.h;
+const slide=()=>$('drumType').value==='slide',lineN=()=>slide()?+$('lineN').value:3,
+  dk=()=>lineN()===3?1:W/1.5/lineN()/DR.w,   // コマの縮尺。5 人・7 人は、画面の幅にちょうど並ぶ大きさ
+  slideH=()=>(DR.ih>66?125:80)*dk(),drumZoom=()=>slide()?1.5:1.9,drumH=()=>slide()?slideH():DR.h;
 function drawSlide(){
-  const{x,y}=DR,h=slideH(),t=y-h/2,m=cx.getTransform(),l=-m.e/m.a,w=cx.canvas.width/m.a,n=drum.list.length;
+  const{x,y}=DR,k=dk(),SW=DR.w*k,h=slideH(),t=y-h/2,m=cx.getTransform(),l=-m.e/m.a,w=cx.canvas.width/m.a,n=drum.list.length;
   cx.save();cx.beginPath();cx.rect(l,t,w,h);cx.fillStyle='#0b0f16';cx.fill();cx.clip();
   if(n)for(let i=Math.floor(drum.pos+(l-x)/SW);i<=Math.ceil(drum.pos+(l+w-x)/SW);i++){const b=drum.list[((i%n)+n)%n],v=(i-drum.pos)*SW;if(b===drum.pick)continue;
     const u=b.in?Math.min(1,Math.max(0,(clock-b.in.t)/b.in.len)):1,X=x+v,Y=y+(u<1?b.in.d*h*(1-u)**2:0);   // 入れ替わるコマは上下から差し込まれる
     cx.globalAlpha=1-.4*Math.min(1,Math.abs(v)/SW);cx.fillStyle=b.col;cx.fillRect(X-SW/2,Y-h/2,SW,h);cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(X+SW/2-2,Y-h/2,2,h);
-    if(b.pic){const f=fit(b,SW-20,DR.ih*1.14);cx.drawImage(b.pic.full,X-f.w/2,Y-f.h/2,f.w,f.h)}
-    else{cx.save();cx.fillStyle='#fff';cx.font='bold 34'+FONT;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=4;cx.fillText(b.name,X,Y,SW-40);cx.restore()}}
+    if(b.pic){const f=fit(b,(DR.w-20)*k,DR.ih*1.14*k);cx.drawImage(b.pic.full,X-f.w/2,Y-f.h/2,f.w,f.h)}
+    else{cx.save();cx.fillStyle='#fff';cx.font='bold '+34*k+FONT;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=4;cx.fillText(b.name,X,Y,SW-40*k);cx.restore()}}
   cx.globalAlpha=1;const g=cx.createLinearGradient(0,t,0,t+h);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.2,'rgba(0,0,0,0)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=g;cx.fillRect(l,t,w,h);cx.restore();
   cx.fillStyle=C.frame;cx.fillRect(l,t-4,w,4);cx.fillRect(l,t+h,w,4);
   cx.lineWidth=5;cx.strokeStyle=C.gold;cx.beginPath();cx.roundRect(x-SW/2,t-2,SW,h+4,6);cx.stroke();
-  cx.fillStyle=C.gold;for(const d of[-1,1]){const e=y+d*(h/2-3);cx.beginPath();cx.moveTo(x,e);cx.lineTo(x-13,e+d*22);cx.lineTo(x+13,e+d*22);cx.fill()}
+  const q=Math.max(.65,k);cx.fillStyle=C.gold;for(const d of[-1,1]){const e=y+d*(h/2-3);cx.beginPath();cx.moveTo(x,e);cx.lineTo(x-13*q,e+d*22*q);cx.lineTo(x+13*q,e+d*22*q);cx.fill()}
 }
 function drawDrum(){if(slide())return drawSlide();const{x,y,w,h,ih}=DR,r=h/2,pr=v=>y+Math.sin(Math.max(-Math.PI/2,Math.min(Math.PI/2,v/(r*.8))))*r;
   cx.save();cx.beginPath();cx.roundRect(x-w/2,y-r,w,h,10);cx.fillStyle='#0b0f16';cx.fill();cx.clip();
@@ -333,9 +335,9 @@ function tile(b,x,y,bw,bh,r,o){
   else if(w>34){const t=w<90?short(b.name):b.name;text(t,0,0,Math.min(h*(t===b.name?.5:.7),w/Math.max(3,[...t].length+1)),'#fff',w*.9)}
   cx.beginPath();cx.roundRect(-w/2,-h/2,w,h,cr);cx.lineWidth=Math.max(1,Math.min(4,h*.05));cx.strokeStyle=b.pic?b.col:'rgba(255,255,255,.35)';cx.stroke();cx.restore();return{w,h}}
 function dot(b,x,y,r){cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle=b.col;cx.fill();if(b.pic)cx.drawImage(b.pic.mini,x-r,y-r,2*r,2*r)}
-function drawPop(b){if(b.pic){const t=Math.max(0,(b.t-.2)/.8);tile({...b,a:0},DR.x,DR.y,DR.w-20,DR.ih*1.14,R0,1-t);return}
-  const t=Math.max(0,(b.t-.25)/.75),e=t*t*(3-2*t),w=(DR.w-8)*(1-e)+2*R0*e,h=78*(1-e)+2*R0*e,r=8+(Math.min(w,h)/2-8)*e;
-  if(e<1){cx.beginPath();cx.roundRect(DR.x-w/2,DR.y-h/2,w,h,r);cx.fillStyle=b.col;cx.fill();cx.lineWidth=3*(1-e)+.5;cx.strokeStyle=C.gold2;cx.stroke();cx.globalAlpha=1-e;cx.fillStyle='#fff';cx.font='bold 30'+FONT;if(b.pic)cx.drawImage(b.pic.tex,DR.x-34,DR.y-34,68,68);else cx.fillText(b.name,DR.x,DR.y,w-12)}
+function drawPop(b){if(b.pic){const t=Math.max(0,(b.t-.2)/.8);tile({...b,a:0},DR.x,DR.y,(DR.w-20)*dk(),DR.ih*1.14*dk(),R0,1-t);return}
+  const t=Math.max(0,(b.t-.25)/.75),e=t*t*(3-2*t),k=dk(),w=(DR.w-8)*k*(1-e)+2*R0*e,h=78*k*(1-e)+2*R0*e,r=8+(Math.min(w,h)/2-8)*e;
+  if(e<1){cx.beginPath();cx.roundRect(DR.x-w/2,DR.y-h/2,w,h,r);cx.fillStyle=b.col;cx.fill();cx.lineWidth=3*(1-e)+.5;cx.strokeStyle=C.gold2;cx.stroke();cx.globalAlpha=1-e;cx.fillStyle='#fff';cx.font='bold '+30*k+FONT;if(b.pic)cx.drawImage(b.pic.tex,DR.x-34,DR.y-34,68,68);else cx.fillText(b.name,DR.x,DR.y,w-12)}
   cx.globalAlpha=Math.max(0,e*1.6-.6);ball(b,DR.x,DR.y,R0);cx.globalAlpha=1}
 function rails(w,c){cx.lineWidth=w;cx.strokeStyle=c;cx.beginPath();
   for(let l=0;l<L;l++)for(let i=0;i<2**l;i++){if(l===L-1&&bye.has(i))continue;for(const d of[0,1]){const a=node(l,i),b=node(l+1,i*2+d);cx.moveTo(a.x,a.y);const y=bend(l+1,i*2+d);if(y)cx.lineTo(b.x,y);cx.lineTo(b.x,b.y)}}cx.stroke()}
@@ -505,7 +507,7 @@ function paint(s,ox,oy){
 }
 function buttons(){
   if(busy)return;const play=phase==='play'||phase==='end';for(const e of[$('start'),$('skip'),...$('panel').querySelectorAll('.dr')])e.hidden=play;$('auto').hidden=$('undo').hidden=!play||!!view;$('modeBar').hidden=!play;$('viewBar').hidden=$('ctl').hidden=!play||!view;$('mPlay').className=view?'sub':'on';$('mView').className=view?'on':'sub';$('mView').disabled=M<1;$('mvPrev').disabled=$('mvMake').disabled=!play;$('mvUnitL').hidden=$('mvKind').value!=='tour';$('mvUnit').value=unitNow;$('mvShapeL').hidden=$('mvKind').value!=='tour'||unitNow<4;$('mvShape').value=shapeNow;$('mvModeL').hidden=!['all','draw'].includes($('mvKind').value);$('mvMode').value=$('mode').value;$('contL').hidden=play||$('mode').value==='rain';
-  $('start').disabled=!(phase==='idle'||phase==='draw'&&wait&&!rolling());$('undo').disabled=!canUndo();$('shuf').disabled=!canMix();$('auto').disabled=phase!=='play'||!match()||!!duel;$('duelGo').hidden=!duel?.stop;if(duel?.stop)$('start').hidden=true;$('skip').disabled=phase==='play'||phase==='end';
+  $('start').disabled=!(phase==='idle'||phase==='draw'&&wait&&!rolling());$('undo').disabled=!canUndo();$('shuf').disabled=!canMix();$('auto').disabled=phase!=='play'||!match()||!!duel;$('duelGo').hidden=!duel?.stop;$('lineL').hidden=!slide();if(duel?.stop)$('start').hidden=true;$('skip').disabled=phase==='play'||phase==='end';
 }
 /* ---- 見るだけ: 回戦を選んで対戦を大きく並べる ---- */
 const reached=b=>b.st==='back'?b.rec.l:b.l;
@@ -796,7 +798,7 @@ $('full').onclick=()=>cv.requestFullscreen?.().catch(()=>$('msg').textContent='�
 $('mvOpen').onclick=()=>{$('movie').hidden=!$('movie').hidden;$('mvMsg').textContent=phase==='play'||phase==='end'?'':'抽選が終わると作れます（「残りを一気に決める」でも可）。動画では抽選を最初から見せます'};
 $('mvMode').onchange=()=>$('mode').value=$('mvMode').value;$('mvUnit').onchange=()=>unitNow=+$('mvUnit').value;$('mvShape').onchange=()=>{shapeNow=$('mvShape').value;if(view&&view.tour)setView(view)};$('mvPrev').onclick=preview;$('mvMake').onclick=makeMovie;$('mvPause').onclick=()=>{halt=!halt;$('mvPause').textContent=halt?'続ける':'一時停止'};$('mvStop').onclick=()=>stop=true;
 /* ---- 設定と参加者の名前を記憶する（配色と演出は、それぞれの所で保存している） ---- */
-const KEEP=['drumType','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
+const KEEP=['drumType','lineN','mode','cont','mixEach','mixAuto','duelLen','speed','snd','mvKind','mvSpeed','mvFps'],SET='tournament-settings';
 const firstOf=e=>e.type==='checkbox'?e.defaultChecked:([...e.options].find(o=>o.defaultSelected)||e.options[0]).value;
 const okFor=(e,v)=>e.type==='checkbox'?typeof v==='boolean':[...e.options].some(o=>o.value===v);
 function loadSet(o){for(const k of KEEP){const e=$(k),v=okFor(e,o[k])?o[k]:firstOf(e);if(e.type==='checkbox')e.checked=v;else e.value=v}unitNow=[1,2,4,8,16].includes(o.unit)?o.unit:2;shapeNow=o.shape==='tree'?'tree':'box'}
