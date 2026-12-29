@@ -381,7 +381,7 @@ Spins the drum to pick one item and shows it across the whole screen. It starts 
   - The file contains your items and images as they are, so take care when sharing it
 - An image goes to the item with the same name as its file; if there is none, an item is added
 - Direction, lanes, items shown, frame ratio and shuffling work as in Tournament Draw
-- The “Colors” presets change the frames, background, text and winning frame together (Colorful, Ocean, Forest, Sunset, Cherry blossom, Neon, Black and white and more). You can then adjust the background and text colors on their own. The text color is used for the name under an image
+- **Colors** — Choose one of 39 presets, or set the background and text colors. The presets are the same as in the draws and Clock & Timer. The text color is used for the name under an image
 - Items and settings are remembered separately from Tournament Draw and Group Box Draw. Images are not remembered
 - Press P to hide the control panel
 
@@ -426,7 +426,7 @@ Choosing a design:
 
 ![Combinations of colors, digits and progress](images/clock_designs.jpg)
 
-- **Colors** — 10 sets. The colors for 1 min and 10 s left change with the set
+- **Colors** — 39 sets. The background and text colors are the same as in the draws and Topic Picker. The colors for 1 min and 10 s left change with the set
   - “Copy these colors and edit” makes your own named set (up to 20). You are warned about colors that are hard to read
 - **Digits** — Standard, rounded, serif, cards or 7-segment. Rounded and serif digits look different from computer to computer
 - **Progress** — A ring around the digits or a bar at the edge. It shows the share of time left for a countdown or a target time, and the seconds within the minute for the clock and the stopwatch
@@ -524,7 +524,7 @@ Once the draw is set, you can switch between “Matches” and “Preview”. Th
 ## Changing the look
 
 - **Matchup effects** — Sparks, Clash, Fire, Slash and Speed lines. They can be combined. “Take turns within a block” plays them on one matchup at a time
-- **Colors** — Choose a preset, or set the background and text colors. “Swap” exchanges the two
+- **Colors** — Choose one of 39 presets, or set the background and text colors. “Swap” exchanges the two
 - **Background image** — “Use an image as background” puts any image behind the screen. The higher “Image fade”, the easier the text is to read
 - Colors and the background image are used in videos and screenshots too
 
@@ -682,6 +682,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Topic Picker needs `drum-pickup.html` and `drum.js`. Dice needs only `dice.html`. Clock & Timer needs `clock-timer.html` and `clock-designs.js`. Everything works without the internet, including video export
+- Runs from `draw.html` with `drum.js` and `colors.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Topic Picker needs `drum-pickup.html`, `drum.js` and `colors.js`. Dice needs only `dice.html`. Clock & Timer needs `clock-timer.html`, `clock-designs.js` and `colors.js`. Everything works without the internet, including video export
 - To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported

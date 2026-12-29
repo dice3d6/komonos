@@ -10,19 +10,26 @@ const color=(name,init)=>({type:'color',name,init}),range=(name,min,max,init,ste
 const svg=(tag,o,...kids)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in o)e.setAttribute(k,o[k]);e.append(...kids);return e};
 const box=(cls,text='')=>{const e=document.createElement('span');e.className=cls;e.textContent=text;return e};
 
-// ---- 配色。色だけのデータ。sub: 添える文字と進み具合 / warn・danger: 残り 1 分・10 秒 / bg2 があれば bg からのグラデーション ----
+// ---- 配色。背景色と文字色は、共通の一覧（colors.js）から取る。ここでは時計だけで使う色を足す ----
+// sub: 添える文字と進み具合 / warn・danger: 残り 1 分・10 秒 / bg2 があれば bg からのグラデーション
 // glow: 光る縁 / edge: 濃い縁 / key: OBS で背景を抜くための配色（半透明を使わず、背景の画像も出さない）
-const THEMES={
-  navy:{name:['紺','Navy'],bg:'#111a2b',fg:'#ffffff',sub:'#ffffff',warn:'#ffb000',danger:'#ff4d4d'},
-  black:{name:['黒','Black'],bg:'#000000',fg:'#ffffff',sub:'#bdbdbd',warn:'#ffb000',danger:'#ff5c5c'},
-  white:{name:['白','White'],bg:'#ffffff',fg:'#1c2b22',sub:'#4d5f55',warn:'#a85b00',danger:'#c81e1e'},
-  green:{name:['盤の緑','Table green'],bg:'#1b5a39',fg:'#ffffff',sub:'#cfe6d6',warn:'#ffd84d',danger:'#ffb3a8'},
-  sunset:{name:['夕焼け','Sunset'],bg:'#2b1645',bg2:'#8c2f3f',fg:'#fff4e0',sub:'#ffcf9e',warn:'#ffd84d',danger:'#ffa69e'},
-  sakura:{name:['桜','Cherry blossom'],bg:'#fde7ee',fg:'#7a2140',sub:'#8f4a63',warn:'#9a5200',danger:'#c0162c'},
-  paper:{name:['紙','Paper'],bg:'#f6efe0',fg:'#3b2f24',sub:'#6b5a48',warn:'#985000',danger:'#b81d1d'},
-  neon:{name:['ネオン','Neon'],bg:'#0b0714',fg:'#5ff4ff',sub:'#ff7ad9',warn:'#ffe14d',danger:'#ff5c7a',glow:true},
-  contrast:{name:['黒と黄','Black and yellow'],bg:'#000000',fg:'#ffe600',sub:'#ffffff',warn:'#ffa640',danger:'#ff7a7a'},
-  key:{name:['緑の背景（OBS で抜く）','Green screen (for OBS)'],bg:'#00b140',fg:'#ffffff',sub:'#ffffff',warn:'#ffd23f',danger:'#ff8a8a',edge:true,key:true}};
+// MORE にない配色の sub・warn・danger は、背景との明るさの比が 4 以上になるものを候補から選ぶ
+const MORE={
+  navy:{sub:'#ffffff',warn:'#ffb000',danger:'#ff4d4d'},
+  black:{sub:'#bdbdbd',warn:'#ffb000',danger:'#ff5c5c'},
+  white:{sub:'#4d5f55',warn:'#a85b00',danger:'#c81e1e'},
+  green:{sub:'#cfe6d6',warn:'#ffd84d',danger:'#ffb3a8'},
+  sunset:{bg2:'#8c2f3f',sub:'#ffcf9e',warn:'#ffd84d',danger:'#ffa69e'},
+  sakura:{sub:'#8f4a63',warn:'#9a5200',danger:'#c0162c'},
+  paper:{sub:'#6b5a48',warn:'#985000',danger:'#b81d1d'},
+  neon:{sub:'#ff7ad9',warn:'#ffe14d',danger:'#ff5c7a',glow:true},
+  contrast:{sub:'#ffffff',warn:'#ffa640',danger:'#ff7a7a'},
+  key:{name:['緑の背景（OBS で抜く）','Green screen (for OBS)'],sub:'#ffffff',warn:'#ffd23f',danger:'#ff8a8a',edge:true,key:true}};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>{const q=rgb(b);return'#'+rgb(a).map((v,i)=>Math.round(v+(q[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const lum=h=>{const c=rgb(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]},ratio=(a,b)=>{const x=lum(a)+.05,y=lum(b)+.05;return Math.max(x,y)/Math.min(x,y)};
+const auto=({bg,fg})=>{const pick=(...c)=>c.find(x=>ratio(x,bg)>=4)||c.reduce((m,x)=>ratio(x,bg)>ratio(m,bg)?x:m);
+  return{sub:pick(mix(fg,bg,.25),fg),warn:pick('#ffb000','#ffd84d','#985000','#6e3800','#4a2500'),danger:pick('#ff5c5c','#ffa69e','#ffc9c2','#c0162c','#8a0f1c','#5e0812')}};
+const THEMES=Object.fromEntries(Object.entries(KOMONOS_COLORS.ALL).map(([id,t])=>[id,{...t,...MORE[id]||auto(t)}]));
 // 自分の配色で直せる項目
 const THEME_FIELDS={bg:color(['背景','Background'],'#111a2b'),grad:check(['背景を 2 色にする','Two-color background'],false),bg2:color(['背景の 2 色目','Second color'],'#8c2f3f'),
   fg:color(['数字','Digits'],'#ffffff'),sub:color(['添える文字','Other text'],'#ffffff'),warn:color(['残り 1 分','1 min left'],'#ffb000'),danger:color(['残り 10 秒','10 s left'],'#ff4d4d'),

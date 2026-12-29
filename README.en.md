@@ -52,6 +52,7 @@ Just open it in a browser. There is nothing to install for the tool itself.
 - “Try with sample images” on the contents page adds an “Add sample images” button; otherwise the same as “Open”
 - Tournament Draw and Group Box Draw share `draw.html`, which does the actual work
 - Both draws and Topic Picker share the drum in `drum.js`
+- Both draws, Topic Picker and Clock & Timer share the background and text color sets in `colors.js`
 
 Language:
 

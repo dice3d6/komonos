@@ -47,7 +47,7 @@ input[type=number]{width:62px}input[type=number],input[type=time],input[type=tex
 #text{flex:1;min-width:140px}
 .fields{display:contents}details{margin:12px 0}summary{font-weight:bold;cursor:pointer}
 .sw{position:relative;width:46px;height:30px}.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.sw span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:6px;border:1px solid #8aa394;font-weight:800;font-size:14px}.sw input:checked+span{box-shadow:0 0 0 2px #f3f7f2,0 0 0 5px #23774a}.sw input:focus-visible+span{outline:3px solid #d9a441;outline-offset:5px}
-#themes{gap:12px}.sub{padding:2px 12px 6px;border-left:3px solid #cfdcd2}.warnText{color:#9a3b00;font-size:14px}
+#themes{gap:12px}.swHead{flex:0 0 100%;margin-bottom:-8px;font-size:13px}.sub{padding:2px 12px 6px;border-left:3px solid #cfdcd2}.warnText{color:#9a3b00;font-size:14px}
 #partList{list-style:none;margin:8px 0;padding:0}#partList li{display:flex;gap:4px;margin:4px 0}#partList li>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#partList [aria-pressed=true]{background:#23774a;border-color:#23774a;color:#fff}
 button:disabled{opacity:.4;cursor:default}
 .pos{display:inline-grid;grid-template-columns:repeat(3,26px);gap:3px;vertical-align:middle}.pos button{height:20px;padding:0;border-radius:4px}.pos [aria-pressed=true]{background:#23774a}
@@ -139,6 +139,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="row" id="eOld"><button id="ePrev" type="button" data-en="Move back">前へ</button><button id="eNext" type="button" data-en="Move forward">後ろへ</button><button id="eDel" type="button" data-en="Delete">削除</button></div>
   </form>
 </div>
+<script src="colors.js"></script>
 <script src="clock-designs.js"></script>
 <script>
 // 操作パネルは小窓（別の文書）へ移ることがあるので、要素は最初に全部覚えておく
@@ -153,7 +154,7 @@ $('home').onclick=e=>{e.preventDefault();location.href=$('home').getAttribute('h
 $('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
 $('lang').onclick=()=>{const v=J('en','ja'),u=new URL(location);u.searchParams.delete('lang');try{localStorage.setItem('tournament-lang',v)}catch{u.searchParams.set('lang',v)}location.href=u};
 
-if(!window.CLOCK_DESIGNS){$('note').textContent=J('clock-designs.js を読み込めませんでした。clock-timer.html と同じ場所に置いてください。','Could not load clock-designs.js. Put it in the same folder as clock-timer.html.');throw new Error('clock-designs.js')}
+if(!window.CLOCK_DESIGNS){$('note').textContent=J('colors.js か clock-designs.js を読み込めませんでした。clock-timer.html と同じ場所に置いてください。','Could not load colors.js or clock-designs.js. Put them in the same folder as clock-timer.html.');throw new Error('clock-designs.js')}
 const {THEMES,THEME_FIELDS,NUMS,PROGS,PARTS,BACK_FIELDS,PALETTES,COLOR_NAMES}=CLOCK_DESIGNS,T=n=>J(n[0],n[1]);
 for(const k in PALETTES)$('palette').add(new Option(T(PALETTES[k].name),k));
 
@@ -337,9 +338,9 @@ const controls=(pre,fields,o,set)=>Object.keys(fields||{}).map(k=>control(pre+k,
 function panelLook(){
   const at=$('panel').ownerDocument.activeElement?.dataset?.k;
   // 配色
-  $('themes').replaceChildren(...[...Object.entries(THEMES),...look.themes.map(t=>[t.id,t])].map(([id,t])=>{
+  $('themes').replaceChildren(...[...KOMONOS_COLORS.GROUPS.map(g=>[g.name,Object.keys(g.colors).map(id=>[id,THEMES[id]])]),[['自分の配色','My colors'],look.themes.map(t=>[t.id,t])]].filter(g=>g[1].length).flatMap(([head,list])=>[node('div',{className:'swHead',textContent:T(head)}),...list.map(([id,t])=>{
     const name=Array.isArray(t.name)?T(t.name):t.name,i=node('input',{type:'radio',name:'theme',value:id,checked:themeOf()===t,onchange:()=>change(()=>look.theme=id,true)}),s=node('span',{textContent:'12'});
-    i.setAttribute('aria-label',name);i.dataset.k='theme-'+id;s.style.background=bgOf(t);s.style.color=t.fg;return node('label',{className:'sw',title:name},i,s)}));
+    i.setAttribute('aria-label',name);i.dataset.k='theme-'+id;s.style.background=bgOf(t);s.style.color=t.fg;return node('label',{className:'sw',title:name},i,s)})]));
   const my=look.themes.find(t=>t.id===look.theme),now=themeOf(),copy=node('button',{textContent:J('この配色を写して直す','Copy these colors and edit'),disabled:look.themes.length>=MAXTHEMES,onclick:()=>change(()=>{
     const id='my-'+newId(),t=clean(THEME_FIELDS,{...now,grad:!!now.bg2&&now.grad!==false});delete t.key;look.themes.push({...t,id,name:J('自分の配色 ','My colors ')+(look.themes.length+1)});look.theme=id},true)});
   const head=node('div',{className:'row'},node('b',{textContent:my?my.name:T(now.name)}),copy);
