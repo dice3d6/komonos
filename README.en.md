@@ -74,6 +74,13 @@ When you use it for an event:
 - This is only your own statement and does not prove fairness
 - For sample wording and other useful steps, see “Telling people the draw is fair” in the [Manual](docs/en/manual.md)
 
+## Using the site
+
+- The public pages are free to use, for personal or commercial purposes. No notice or credit needed
+- You are free to publish, stream, and monetize the videos and screenshots you make
+- Material you add yourself, and third-party content such as YouTube videos, stay subject to their own rights and terms
+- Provided without warranty. For details, see “Using the site” in the [Manual](docs/en/manual.md)
+
 ## License
 
 Licensed under either of the following, at your option (`MIT OR Apache-2.0`).

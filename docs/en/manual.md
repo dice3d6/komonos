@@ -597,6 +597,14 @@ About “Whole tournament in one video”:
 - Up to 30 minutes (15 minutes at 60 fps). If it would be longer, set “Draw style” to Rapid-fire or raise “Speed”
 - Guide: the draw and results of 512 players in 32 blocks (Rapid-fire, 2×, 30 fps) take about 8 minutes, about 350 MB
 
+## Using the site
+
+- **Use** — The public pages are free to use, for personal or commercial purposes. No notice or credit needed
+- **What you make** — You are free to publish, stream, and monetize your videos and screenshots, except for any third-party content shown in them
+- **Third-party content** — Images, videos, audio, names, and logos you add, and videos from outside services such as YouTube, are subject to their own rights and terms of service. It is up to you to check that you may use, publish, or stream them
+- **Warranty** — Provided without warranty. The author is not liable for any damage arising from draw results, defects, third-party content, outside services, or other causes
+- **Files** — To modify or redistribute the tool's files, follow the [MIT License](../../LICENSE-MIT) or the [Apache License 2.0](../../LICENSE-APACHE)
+
 ## Telling people the draw is fair
 
 Stating the tool, its license, and that you have not modified it helps people see the draw as fair. The source code is public, so anyone can check how it works.
