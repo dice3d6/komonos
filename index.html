@@ -12,8 +12,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f3f7f2;color:#1c2b22;font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif;line-height:1.7}
-.wrap{max-width:1000px;margin:0 auto;padding:40px 20px}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin:0;background:#f3f7f2;color:#1c2b22;font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif;line-height:1.7}
+.wrap{flex:1 0 auto;width:100%;max-width:1000px;margin:0 auto;padding:40px 20px}
 header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;margin-bottom:28px}
 h1{margin:0;font-size:36px;line-height:1.2}header p{margin:0;flex:1 1 260px}
 #lang{font:inherit;font-size:14px;padding:4px 12px;border:1px solid #8aa394;border-radius:6px;background:none;color:inherit;cursor:pointer}
@@ -25,12 +25,15 @@ h2{margin:0;font-size:21px;line-height:1.4}.txt p{margin:6px 0 16px;font-size:15
 .go{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:auto}
 .go a:first-child{padding:8px 22px;border-radius:6px;background:#23774a;color:#fff;font-weight:bold;text-decoration:none}
 a{color:#1d6b41}a:focus-visible,button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
-footer{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:32px;font-size:14px}
+/* 常に画面の下に出す。scroll-padding は、キー操作で移った先が帯に隠れないようにするため */
+html{scroll-padding-bottom:64px}
+footer{position:sticky;bottom:0;background:#fff;border-top:1px solid #cfdcd2;font-size:14px}
+#foot{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1000px;margin:0 auto;padding:10px 20px}
 </style></head><body><div class="wrap">
 <header><h1>Komonos</h1><p id="lead"></p><button id="lang" type="button"></button></header>
 <main><ul id="list"></ul></main>
-<footer id="foot"></footer>
 </div>
+<footer><div id="foot"></div></footer>
 <noscript><p><a href="tournament-draw.html">Tournament Draw</a> / <a href="group-box-draw.html">Group Box Draw</a> / <a href="drum-pickup.html">Topic Picker</a> / <a href="dice.html">Dice</a> / <a href="clock-timer.html">Clock &amp; Timer</a> / <a href="video-switcher.html">Video Switcher</a></p></noscript>
 <script>
 // 言語の決め方と記憶するキーは、draw.html と同じ
