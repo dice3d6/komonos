@@ -49,7 +49,7 @@ const LIST=[
 const given=new URLSearchParams(location.search).has('lang')?'lang='+J('ja','en'):'',to=(p,...q)=>{q=[...q,given].filter(Boolean);return p+(q.length?'?'+q.join('&'):'')};
 const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.textContent=text;return a};
 document.documentElement.lang=J('ja','en');
-$('lead').textContent=J('抽選とイベントに使う、ブラウザの小物たち','Little browser tools for draws and events');
+$('lead').textContent=J('小さな道具箱','A little toolbox');
 for(const c of LIST){
   const li=document.createElement('li'),im=new Image(),d=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p'),go=document.createElement('div'),open=link(to(c.page),J('開く','Open')),trial=c.trial||J('見本の画像で試す','Try with sample images'),tryit=link(to(c.page,'sample'),trial);
   im.src=J('docs/images/','docs/en/images/')+c.img;im.alt='';h.textContent=c.name;p.textContent=c.text;open.setAttribute('aria-label',J(c.name+'を開く','Open '+c.name));tryit.setAttribute('aria-label',J(c.name+'を'+trial,c.name+': '+trial));
