@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ドラムピックアップ - Komonos</title>
+<title>お題ピックアップ - Komonos</title>
 <!-- X などでリンクを貼ったときのカード。画像は絶対 URL でないと読まれないので、公開先を変えたら直す -->
 <meta name="description" content="ドラムを回して、1 つをピックアップし、画面いっぱいに出すブラウザツール。">
 <meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="ドラムピックアップ - Komonos">
+<meta property="og:title" content="お題ピックアップ - Komonos">
 <meta property="og:description" content="ドラムを回して、1 つをピックアップし、画面いっぱいに出すブラウザツール。">
 <meta property="og:url" content="https://dice3d6.github.io/komonos/drum-pickup.html">
 <meta property="og:image" content="https://dice3d6.github.io/komonos/docs/images/ogp.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
@@ -32,7 +32,7 @@ textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 
 <main id="stage"><canvas id="c"></canvas><button id="open" class="sub" data-en="Control panel" hidden>操作パネル</button></main>
 <aside id="panel" aria-label="操作パネル" data-en-label="Control panel">
 <div id="head"><div class="bar"><button id="hide" class="sub" data-en="Hide (P)">隠す（P）</button><button id="full" class="sub" data-en="Full screen">全画面</button><button id="lang" class="sub"></button></div><div id="msg" role="status"></div></div>
-<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Drum Pickup">ドラムピックアップ</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><div class="bar" style="margin-top:8px"><label title="外さないときは、同じ項目が続けて当たることがあります" data-en-title="If off, the same item can come up again"><input type="checkbox" id="takeOut" autocomplete="off"> <span data-en="Remove picked items">出た項目を外す</span></label><button id="back" class="sub" data-en="Put everything back" hidden>全部を戻す</button></div><p class="note" data-en="The space bar also spins it. Click the enlarged item to close it.">スペースキーでも回せます。大きく出た項目は、クリックで閉じます。</p></section>
+<section><div class="bar" style="margin-bottom:10px"><a id="home" href="index.html" data-en="← Contents">← 目次</a><b data-en="Topic Pickup">お題ピックアップ</b></div><button id="start" data-en="Spin the drum">ドラムを回す</button><div class="bar" style="margin-top:8px"><label title="外さないときは、同じ項目が続けて当たることがあります" data-en-title="If off, the same item can come up again"><input type="checkbox" id="takeOut" autocomplete="off"> <span data-en="Remove picked items">出た項目を外す</span></label><button id="back" class="sub" data-en="Put everything back" hidden>全部を戻す</button></div><p class="note" data-en="The space bar also spins it. Click the enlarged item to close it.">スペースキーでも回せます。大きく出た項目は、クリックで閉じます。</p></section>
 <section><h2 data-en="Drum">ドラム</h2>
 <div class="bar"><label><span data-en="Direction">向き</span> <select id="dir" autocomplete="off"><option value="slide" data-en="Slides sideways">横に流れる</option><option value="roll" data-en="Rolls vertically">縦に流れる</option></select></label></div>
 <div class="bar"><label title="項目が足りないときは、自動で減ります" data-en-title="Reduced automatically when there are not enough items"><span data-en="Lanes">本数</span> <select id="lanes" autocomplete="off"><option>1</option><option selected>3</option><option>5</option></select></label>
@@ -53,7 +53,7 @@ textarea{display:block;width:100%;box-sizing:border-box;height:240px;margin:8px 
 const query=new URLSearchParams(location.search),english=(()=>{const ok=v=>v==='ja'||v==='en'?v:'';let v='';try{v=ok(query.get('lang'))||ok(localStorage.getItem('tournament-lang'))}catch{}return(v||(/^ja/i.test(navigator.language)?'ja':'en'))==='en'})();
 const J=(ja,en)=>english?en:ja,$=id=>document.getElementById(id),say=t=>{$('msg').textContent=t};
 document.documentElement.lang=J('ja','en');
-if(english){document.title='Drum Pickup - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);for(const e of document.querySelectorAll('[data-en-title]'))e.title=e.dataset.enTitle}
+if(english){document.title='Topic Pickup - Komonos';for(const e of document.querySelectorAll('[data-en]'))e.textContent=e.dataset.en;for(const e of document.querySelectorAll('[data-en-label]'))e.setAttribute('aria-label',e.dataset.enLabel);for(const e of document.querySelectorAll('[data-en-title]'))e.title=e.dataset.enTitle}
 $('lang').textContent=J('English','日本語');$('lang').lang=J('en','ja');
 $('lang').onclick=()=>{save();const v=J('en','ja'),u=new URL(location);u.searchParams.delete('lang');try{localStorage.setItem('tournament-lang',v)}catch{u.searchParams.set('lang',v)}u.search=u.search.replace('sample=','sample');location.href=u};
 if(query.has('lang'))$('home').href='index.html?lang='+J('ja','en');
@@ -384,7 +384,7 @@ async function loadData(file){
   if(busy())return;loading=true;fileSay(J('ロードしています…','Loading…'));const bad=t=>{throw new Error(t)};
   try{
     let o;try{o=JSON.parse(await file.text())}catch{bad(J('セーブしたファイルではありません','This is not a save file'))}
-    if(o?.app!==APP)bad(o?.app==='tournament'?J('トーナメント抽選かグループ抽選のファイルです','This file is from Tournament Draw or Group Box Draw'):J('ドラムピックアップのファイルではありません','This is not a Drum Pickup file'));
+    if(o?.app!==APP)bad(o?.app==='tournament'?J('トーナメント抽選かグループ抽選のファイルです','This file is from Tournament Draw or Group Box Draw'):J('お題ピックアップのファイルではありません','This is not a Topic Pickup file'));
     if(o.version!==1)bad(J('新しい版で作ったファイルです。ページを開き直してください','This file was made by a newer version. Reload the page'));
     const a=o.items,ids=o.out??[],ps=o.pics??[],text=v=>typeof v==='string'&&v.trim()===v&&v&&!/[\r\n]/.test(v);
     if(!Array.isArray(a)||a.length<2||a.length>MAXN||!a.every(text)||!Array.isArray(ids)||new Set(ids).size!==ids.length||!ids.every(i=>Number.isInteger(i)&&i>=0&&i<a.length)||!Array.isArray(ps))bad(J('ファイルの中身が壊れています','The file is damaged'));
