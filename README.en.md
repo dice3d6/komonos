@@ -37,7 +37,7 @@ A collection of komono (small tools) for draws and events that run in the browse
 
 Just open it in a browser. There is nothing to install for the tool itself.
 
-- [Getting started](docs/en/install.md) — Getting the files and trying it out
+- [Getting started](docs/en/install.md) — Using it in your browser, or downloading it
 - [Manual](docs/en/manual.md) — How to use it
 
 | Page | Purpose |
