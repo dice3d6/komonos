@@ -381,6 +381,7 @@ Spins the drum to pick one item and shows it across the whole screen. It starts 
   - The file contains your items and images as they are, so take care when sharing it
 - An image goes to the item with the same name as its file; if there is none, an item is added
 - Direction, lanes, items shown, frame ratio and shuffling work as in Tournament Draw
+- The “Colors” presets change the frames, background, text and winning frame together (Colorful, Ocean, Forest, Sunset, Cherry blossom, Neon, Black and white and more). You can then adjust the background and text colors on their own. The text color is used for the name under an image
 - Items and settings are remembered separately from Tournament Draw and Group Box Draw. Images are not remembered
 - Press P to hide the control panel
 
@@ -421,6 +422,29 @@ Shows the time or the time left in large digits, for breaks, waiting screens and
   - You are alerted at 0 only while that kind is on the screen
 - The time follows the clock of your computer
 
+Choosing a design:
+
+![Combinations of colors, digits and progress](images/clock_designs.jpg)
+
+- **Colors** — 10 sets. The colors for 1 min and 10 s left change with the set
+  - “Copy these colors and edit” makes your own named set (up to 20). You are warned about colors that are hard to read
+- **Digits** — Standard, rounded, serif, cards or 7-segment. Rounded and serif digits look different from computer to computer
+- **Progress** — A ring around the digits or a bar at the edge. It shows the share of time left for a countdown or a target time, and the seconds within the minute for the clock and the stopwatch
+  - In a wide area, the ring becomes a bar
+- **Background image** — Choose an image or drop one onto the page. The background color is laid over it to keep the digits readable (you can change how strongly)
+- **Add images and text** — Add up to 20 logos, texts and clocks. Drag them on the screen to move them. The digits can be moved too
+  - Nothing moves while the panel is hidden
+- “Green screen” is for removing the background in OBS. It does not show the background image
+- Images stay in your browser and are never uploaded. Images over 5 MB are made smaller (animations stop)
+
+Saving and loading:
+
+- “Save everything” keeps the settings, design, tiles and images in `clock-timer_(date).json`
+- “Save the design only” keeps just the design and its images in `clock-look_(date).json`, including the text on the screen
+- Choose a file with “Load from a file” or drop it onto the page. A design-only file does not stop running timers
+- Running time is not saved. After loading, timers are ready to start
+- The file contains your text, tile names and images as they are, so take care when sharing it
+
 To line up clocks and several timers in a small window (tiles):
 
 ![Tiles with the time and three timers](images/clock_tiles.jpg)
@@ -431,9 +455,11 @@ To line up clocks and several timers in a small window (tiles):
 - Change the shape of the window and the tiles rearrange so the digits are as large as possible
 - Click the digits to start and pause. “Reset” and “…” (edit and delete) appear when you point at a tile
 - Drag a tile to move it, or use “Move back” and “Move forward” under “…”
-- At 0 a tile blinks with a chime, and stays yellow until you click it
+- At 0 a tile blinks with a chime, and stays in a different color until you click it
 - Tiles run separately from the timers on the main screen. They share the settings for stopping at 0 or counting on, the chime, the 12-hour format and clock seconds
 - Closing the small window does not stop the timers. Closing the page closes the small window too, but the timers carry on when you open it again
+- “Colors” next to the button switches the tiles between dark and light
+- The address at the top of the small window is shown by the browser for safety and cannot be removed
 - Only one small window can be open. Popping out the panel closes the tiles
 
 Keys: Space starts and pauses, R resets, P hides the panel (click the screen to bring it back).
@@ -656,6 +682,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Topic Picker needs `drum-pickup.html` and `drum.js`. Dice needs only `dice.html`. Everything works without the internet, including video export
+- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Topic Picker needs `drum-pickup.html` and `drum.js`. Dice needs only `dice.html`. Clock & Timer needs `clock-timer.html` and `clock-designs.js`. Everything works without the internet, including video export
 - To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported

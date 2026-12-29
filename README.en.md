@@ -47,7 +47,7 @@ Just open it in a browser. There is nothing to install for the tool itself.
 | `group-box-draw.html` | Group Box Draw |
 | `drum-pickup.html` | Topic Picker |
 | `dice.html` | Dice |
-| `clock-timer.html` | Clock & Timer |
+| `clock-timer.html` | Clock & Timer (its designs are in `clock-designs.js`) |
 
 - “Try with sample images” on the contents page adds an “Add sample images” button; otherwise the same as “Open”
 - Tournament Draw and Group Box Draw share `draw.html`, which does the actual work

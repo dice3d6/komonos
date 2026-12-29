@@ -47,7 +47,7 @@
 | `group-box-draw.html` | グループ抽選 |
 | `drum-pickup.html` | お題ピックアップ |
 | `dice.html` | サイコロ |
-| `clock-timer.html` | 時計とタイマー |
+| `clock-timer.html` | 時計とタイマー（見た目の表は `clock-designs.js`） |
 
 - 目次の「見本の画像で試す」で開くと、「見本の画像を付ける」ボタンが付く。ほかは「開く」と同じ
 - トーナメント抽選とグループ抽選の本体は `draw.html` で、2 つのページが共通で使う
