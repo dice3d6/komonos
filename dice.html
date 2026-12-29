@@ -20,7 +20,7 @@ body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#f3f
 .die{width:0;height:0;transform-style:preserve-3d;will-change:transform}
 .face{backface-visibility:hidden}
 .cube .face{border-radius:11px}
-.core{backface-visibility:hidden;background:#cfcabd;border-radius:4px}
+.core{backface-visibility:hidden;background:#cfcabd}
 .skin{position:absolute;inset:0;background:#ffffff59}
 .num{position:absolute;transform:translate(-50%,-50%);font-weight:bold;line-height:1;color:#20262b;white-space:nowrap}
 .skin{transition:background .25s}.hit .skin{background:#ffd84d}.gold .hit .skin{background:#fffbe6}.num.hit{color:#cf2a2a}
@@ -139,7 +139,7 @@ function build(){
     const box=(e,h,m)=>{e.style.cssText+=`;width:${2*h}px;height:${2*h}px;left:${-h}px;top:${-h}px;transform:${m}`};
     const faces=shape.faces.map(F=>{
       const h=F.half,poly=k=>`polygon(${F.pts.map(p=>`${h+(p[0])*k}px ${h+(p[1])*k}px`)})`;
-      if(cube)box(el('core',body),h-2.5,F.place(.9625));
+      if(cube)box(el('core',body),h-3,F.place(.925));
       const f=el('face',body);box(f,h,F.place(1));
       if(!cube){f.style.clipPath=poly(1);el('skin',f).style.clipPath=poly(.95)}
       return{F,f,ink:el('ink',f)}});
