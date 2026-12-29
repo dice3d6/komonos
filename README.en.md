@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-A collection of komono (small tools) for draws and events that run in the browser.
+A collection of komono (small tools) that run in the browser.
 
 - **Tournament Draw** — Draws the matchups and records the results on the bracket
 - **Group Box Draw** — Splits players into groups
