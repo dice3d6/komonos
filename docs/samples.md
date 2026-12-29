@@ -41,6 +41,6 @@
 | 31 | [Eight Views of Kanazawa at Night](https://clevelandart.org/art/1924.967) | Utagawa Hiroshige (Japanese, 1797–1858) | 1857 |
 | 32 | [View of Schroon Mountain, Essex County, New York, After a Storm](https://clevelandart.org/art/1917.1335) | Thomas Cole (American, born England, 1801–1848) | 1838 |
 
-## 動画スイッチャーの見本
+## 動画スイッチャーのプリセット
 
-`samples/` の動画 4 本とリアクション 3 つは、このツールのために描画と合成音で作ったものです。ほかの人の素材は使っていません。ライセンスは本体と同じです。
+`samples/` の動画 8 本とリアクション 7 つは、このツールのために描画と合成音で作ったものです。ほかの人の素材は使っていません。ライセンスは本体と同じです。

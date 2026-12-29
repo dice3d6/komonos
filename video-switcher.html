@@ -22,6 +22,7 @@ button:disabled{opacity:.45;cursor:default}
 .item .go{flex:1;min-width:0;padding:10px 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold}
 .item .go.now{background:#23774a;color:#fff;border-color:#23774a}
 textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-radius:6px}
+summary{font-weight:bold;cursor:pointer}
 #home{display:inline-block;margin-bottom:8px;color:#1d6b41}
 #msg{min-height:1.6em;color:#a3341f;white-space:pre-line}#time{font-size:13px;color:#4d6356}
 :focus-visible{outline:3px solid #d9a441;outline-offset:2px}
@@ -30,8 +31,11 @@ textarea{width:100%;height:80px;padding:6px 8px;border:1px solid #8aa394;border-
   <div id="stage"><div class="layer" id="yt"><div id="ytp"></div></div><div class="layer" id="file"></div><div class="layer" id="rx"></div></div>
   <div id="panel">
     <a id="home" href="index.html">← 目次</a>
-    <div class="row" id="sampleRow"><button id="addS" type="button">見本を追加</button><span>動画 4 本とリアクション 3 つ</span></div>
-    <div id="sampleBox"><h2>見本の動画</h2><div class="list" id="samples"></div></div>
+    <details id="sampleRow"><summary>プリセットを追加</summary>
+      <div>動画</div><div class="row" id="moreV"></div><div>リアクション</div><div class="row" id="moreR"></div>
+      <div class="row"><button id="addS" type="button">すべて追加</button></div>
+      <div>「休憩中」と「背景」は、止めるまで繰り返します。</div></details>
+    <div id="sampleBox"><h2>プリセットの動画</h2><div class="list" id="samples"></div></div>
     <h2>この PC の動画</h2><div class="list" id="locals"></div>
     <div class="row"><button id="pickV" type="button">動画を選ぶ</button><button id="allow" type="button" hidden>前回のファイルを使う</button><button id="relink" type="button" hidden>見つからないファイルを選び直す</button></div>
     <h2>サードパーティの動画（YouTube・リンク）</h2><div class="list" id="videos"></div>
@@ -62,10 +66,10 @@ const say=t=>{el.msg.textContent=t||''};
 
 // ---- この PC の素材。中身は写さず、ファイルの場所への参照だけを覚える ----
 const isLocal=x=>x.src==='local',isSample=x=>x.src==='sample',isLink=x=>!x.src,ordered=()=>[isSample,isLocal,isLink].flatMap(f=>st.videos.filter(f)); // 画面に並ぶ順
-// 見本。すべて自作で、samples/ に置く
-const SAMPLES={videos:[['opening.mp4','オープニング'],['soon.mp4','まもなく開始'],['countdown.mp4','カウントダウン'],['ending.mp4','エンディング']],reactions:[['congrats.webp','おめでとう'],['fireworks.webp','花火'],['hearts.webp','ハート']]};
-const sampleItems=k=>SAMPLES[k].map(([f,name])=>({src:'sample',kind:k==='videos'?'file':'image',url:'samples/'+f,name})),lacking=k=>sampleItems(k).filter(x=>!st[k].some(y=>isSample(y)&&y.url===x.url));
-function addSamples(){for(const k in SAMPLES)st[k].push(...lacking(k));st.locked=true;say();save();render()}
+// プリセット。すべて自作で、samples/ に置く。3 つ目の true は、止めるまで繰り返す動画。セーブファイルに残るので、src の 'sample' とファイル名は変えない
+const SAMPLES={videos:[['opening.mp4','オープニング'],['soon.mp4','まもなく開始'],['countdown.mp4','カウントダウン'],['break.mp4','休憩中',true],['result.mp4','結果発表'],['ending.mp4','エンディング'],['light.mp4','背景（光）',true],['wave.mp4','背景（波）',true]],reactions:[['congrats.webp','おめでとう'],['fireworks.webp','花火'],['hearts.webp','ハート'],['applause.webm','拍手'],['drumroll.webm','ドラムロール'],['correct.webm','正解'],['wrong.webm','不正解']]};
+const sampleItems=k=>SAMPLES[k].map(([f,name,loop])=>({src:'sample',kind:/\.webp$/.test(f)?'image':'file',url:'samples/'+f,name,...(loop?{loop}:{})})),lacking=k=>sampleItems(k).filter(x=>!st[k].some(y=>isSample(y)&&y.url===x.url));
+function addSamples(only){for(const k in SAMPLES)st[k].push(...lacking(k).filter(x=>!only||x.url===only));st.locked=true;say();save();render()}
 const locals=()=>[...st.videos,...st.reactions].filter(isLocal),missing=new Set(); // missing: 場所がわからない素材の id
 const opened=new Map(),urlOf=x=>isLocal(x)?opened.get(x.id):x.url; // opened: id → 開いたファイルの URL
 const db=(mode,run)=>new Promise((ok,ng)=>{const o=indexedDB.open('video-switcher',1);o.onupgradeneeded=()=>o.result.createObjectStore('files');o.onerror=()=>ng(o.error);o.onsuccess=()=>{const t=o.result.transaction('files',mode),q=run(t.objectStore('files'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>{o.result.close();ng(t.error)}}});
@@ -168,7 +172,7 @@ const pool=new Map();
 function video(url){let v=pool.get(url);if(!v){v=document.createElement('video');v.playsInline=true;v.preload='metadata';v.src=url;v.addEventListener('ended',()=>{if(cur?.v===v&&rxNow?.node!==v)ended(cur)});pool.set(url,v)}return v}
 function preload(){const f=ordered().filter(x=>x.kind==='file'&&urlOf(x)),i=f.indexOf(cur?.item);f.forEach((x,n)=>{video(urlOf(x)).preload=n>=i&&n<=i+2?'auto':'metadata'});st.reactions.filter(x=>x.kind==='file'&&urlOf(x)).forEach(x=>{video(urlOf(x)).preload='auto'})}
 class Player{
-  constructor(item){this.item=item;this.hidden=true;this.v=item.kind==='file'?video(urlOf(item)):null;this.level=0;this.layer=this.v?el.file:el.yt}
+  constructor(item){this.item=item;this.hidden=true;this.v=item.kind==='file'?video(urlOf(item)):null;this.level=0;this.layer=this.v?el.file:el.yt;if(this.v)this.v.loop=!!item.loop}
   setLevel(x){this.level=x;const n=x*st.vol/100;if(this.v)this.v.volume=n;else ytPlayer?.setVolume?.(Math.round(n*100))}
   ramp(to){clearInterval(this.timer);const from=this.level,t0=performance.now();this.timer=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/FADE);this.setLevel(from+(to-from)*p);if(p===1)clearInterval(this.timer)},20)}
   mute(){clearInterval(this.timer);this.setLevel(0)}
@@ -295,6 +299,11 @@ const dims=()=>st.size.split('×').map(Number);
 // パネルが横にあるときは、スクロールしても動画領域を動かさない（下に回り込む狭い窓では、パネルを覆うので固定しない）
 const pin=()=>{Object.assign(el.stage.style,el.main.clientWidth>=dims()[0]+300?{position:'sticky',top:0}:{position:'relative',top:''})};
 addEventListener('resize',pin);
+// まだ一覧にないプリセットを、1 つずつ足せるように並べる
+function more(){
+  const n=[['videos',el.moreV],['reactions',el.moreR]].map(([k,box])=>{const xs=lacking(k);box.replaceChildren(...xs.map(x=>{const b=document.createElement('button');b.type='button';b.textContent='＋ '+x.name;b.setAttribute('aria-label',x.name+'を追加');b.onclick=()=>addSamples(x.url);return b}));box.hidden=box.previousElementSibling.hidden=!xs.length;return xs.length});
+  el.sampleRow.hidden=!n[0]&&!n[1];
+}
 function render(){
   const [w,h]=dims();el.stage.style.width=w+'px';el.stage.style.height=h+'px';el.stage.style.background=st.bg;pin();
   el.size.value=st.size;el.size.disabled=st.locked;el.bg.value=st.bg;el.vol.value=st.vol;
@@ -306,12 +315,12 @@ function render(){
     d.append(b);
     if(it!==CRACKER){const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',it.name+'を削除');x.onclick=async()=>{if(cur?.item===it||isLocal(it)&&rxOn)await stop();const a=num?st.videos:st.reactions;a.splice(a.indexOf(it),1);forget(it);save();render()};d.append(x)}
     return d}));
-  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(isLink),play,true);fill(el.samples,all.filter(isSample),play,true);el.sampleBox.hidden=!all.some(isSample);el.sampleRow.hidden=!lacking('videos').length&&!lacking('reactions').length;el.allow.hidden=!locals().some(x=>!opened.has(x.id)&&!missing.has(x.id));el.relink.hidden=!locals().some(x=>missing.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
+  fill(el.locals,all.filter(isLocal),play,true);fill(el.videos,all.filter(isLink),play,true);fill(el.samples,all.filter(isSample),play,true);el.sampleBox.hidden=!all.some(isSample);more();el.allow.hidden=!locals().some(x=>!opened.has(x.id)&&!missing.has(x.id));el.relink.hidden=!locals().some(x=>missing.has(x.id));fill(el.reactions,[CRACKER,...st.reactions],react,false);
   preload();st.reactions.forEach(r=>{if(r.kind==='image'&&!isLocal(r))blobOf(r.url)});if(st.videos.some(x=>x.kind==='yt'))ytInit().catch(e=>say(e.message));
 }
 el.pickV.onclick=()=>addLocal(false);el.pickR.onclick=()=>addLocal(true);el.allow.onclick=()=>{say();reopen(locals(),true)};el.relink.onclick=async()=>relink(await pick(true));
 el.dataSave.onclick=dataSave;el.dataLoad.onclick=()=>el.dataFile.click();el.dataFile.onchange=()=>{const f=el.dataFile.files[0];el.dataFile.value='';if(f)dataLoad(f)};
-el.addS.onclick=addSamples;
+el.addS.onclick=()=>addSamples();
 el.addV.onclick=()=>add(false);el.addR.onclick=()=>add(true);el.stop.onclick=stop;
 el.size.onchange=()=>{if(!st.locked){st.size=el.size.value;save()}render()};
 el.bg.oninput=()=>{st.bg=el.bg.value;el.stage.style.background=st.bg;save()};
@@ -326,7 +335,8 @@ el.pop.onclick=async()=>{
   w.document.head.append(document.querySelector('style').cloneNode(true));w.document.title=document.title;w.document.body.append(el.panel);el.home.hidden=true;w.addEventListener('keydown',keys);el.pop.textContent='元に戻す';
   w.addEventListener('pagehide',()=>{el.main.append(el.panel);el.home.hidden=false;el.pop.textContent='小窓に移す'});
 };
-// 目次の「見本で試す」から開いたとき。自分の一覧があれば、勝手には足さない
+el.sampleRow.open=!st.videos.length&&!st.reactions.length;
+// 目次の「プリセットで試す」から開いたとき。自分の一覧があれば、勝手には足さない
 if(new URLSearchParams(location.search).has('sample')&&!st.videos.length&&!st.reactions.length)addSamples();else render();
 reopen(locals(),false);
 </script></body></html>
