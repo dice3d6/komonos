@@ -445,22 +445,21 @@ Saving and loading:
 - Running time is not saved. After loading, timers are ready to start
 - The file contains your text, tile names and images as they are, so take care when sharing it
 
-To line up clocks and several timers in a small window (tiles):
+To line up clocks and several timers (tiles):
 
 ![Tiles with the time and three timers](images/clock_tiles.jpg)
 
-1. Press “Open tiles in a small window” in the panel. In Chrome and Edge, a small window opens and stays on top. In other browsers, the tiles appear at the bottom of the page
+1. Press “Show tiles” in the panel. The tiles appear at the bottom of the page
 2. Press “＋ Add a tile” and choose the kind, name, length and color. Up to 12 tiles, with as many of the same kind as you like
 
-- Change the shape of the window and the tiles rearrange so the digits are as large as possible
+- Change the width of the window and the tiles rearrange so the digits are as large as possible
 - Click the digits to start and pause. “Reset” and “…” (edit and delete) appear when you point at a tile
 - Drag a tile to move it, or use “Move back” and “Move forward” under “…”
 - At 0 a tile blinks with a chime, and stays in a different color until you click it
 - Tiles run separately from the timers on the main screen. They share the settings for stopping at 0 or counting on, the chime, the 12-hour format and clock seconds
-- Closing the small window does not stop the timers. Closing the page closes the small window too, but the timers carry on when you open it again
+- Closing the tiles or the page does not stop the timers. They carry on when you open them again
+- If the page is behind another tab, the alert at 0 may come late
 - “Colors” next to the button switches the tiles between dark and light
-- The address at the top of the small window is shown by the browser for safety and cannot be removed
-- Only one small window can be open. Popping out the panel closes the tiles
 
 Keys: Space starts and pauses, R resets, P hides the panel (click the screen to bring it back).
 

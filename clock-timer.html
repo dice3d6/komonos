@@ -56,7 +56,6 @@ button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #d9a441;outline-offset:2px}
 /* タイル */
 #board{position:relative;display:flex;flex-direction:column;height:420px;margin:12px;overflow:hidden;background:#0b111c;color:#fff;user-select:none}
-.mini #board{position:fixed;inset:0;height:auto;margin:0}
 #grid{flex:1;min-height:0;display:grid;gap:4px;padding:4px 4px 0;touch-action:none}
 .tile{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:8px;font-family:system-ui,'Segoe UI','Hiragino Sans',Meiryo,sans-serif}
 .tile .num{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:8px;background:none;color:inherit;display:flex;align-items:center;justify-content:center;white-space:pre;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;cursor:default}
@@ -120,7 +119,7 @@ button:disabled{opacity:.4;cursor:default}
     </div>
     <h2 data-en="Tiles">タイル</h2>
     <div class="row"><button id="tiles" type="button"></button><label><span data-en="Colors">色の組</span> <select id="palette"></select></label></div>
-    <div data-en="Lines up clocks and any number of timers in one small window. They run separately from the timers above.">時計と複数のタイマーを、1 つの小窓に並べます。上のタイマーとは別に動きます。</div>
+    <div data-en="Lines up clocks and any number of timers at the bottom of the page. They run separately from the timers above.">時計と複数のタイマーを、ページの下に並べます。上のタイマーとは別に動きます。</div>
     <h2 data-en="Save and load">セーブ・ロード</h2>
     <div class="row"><button id="saveAll" type="button" data-en="Save everything">全部をセーブ</button><button id="saveLook" type="button" data-en="Save the design only">見た目だけをセーブ</button><button id="load" type="button" data-en="Load from a file">ファイルからロード</button></div>
     <div id="fileNote" role="status" data-en="Text, tile names and images are saved as they are. Running time is not saved.">文字・タイルの名前・画像は、そのままファイルに入ります。動いている時間は入りません。</div>
@@ -485,7 +484,7 @@ $('pop').hidden=!('documentPictureInPicture'in window);
 // 小窓はブラウザに 1 つだけ。別のものを出すと、前の小窓は閉じて pagehide で元に戻る
 async function openMini(node,size,back){
   const w=await documentPictureInPicture.requestWindow(size);
-  w.document.documentElement.lang=document.documentElement.lang;w.document.title=document.title;w.document.head.append(document.querySelector('style').cloneNode(true));w.document.body.className='mini';w.document.body.append(node);
+  w.document.documentElement.lang=document.documentElement.lang;w.document.title=document.title;w.document.head.append(document.querySelector('style').cloneNode(true));w.document.body.append(node);
   w.addEventListener('click',press);w.addEventListener('pagehide',back);return w;
 }
 $('pop').onclick=async()=>{
@@ -494,7 +493,7 @@ $('pop').onclick=async()=>{
   w.addEventListener('keydown',keys);$('pop').textContent=J('元に戻す','Put back');$('hide').hidden=true;pin();
 };
 
-// ---- タイル。1 画面表示とは別のタイマーを、1 つの小窓に並べる ----
+// ---- タイル。1 画面表示とは別のタイマーを、ページの下に並べる ----
 const TKEY='clock-timer-tiles',MAX=12,COLORS=COLOR_NAMES,tint=i=>PALETTES[st.palette].colors[i];
 const newTile=(kind,o={})=>({kind,name:'',color:0,dur:5*MIN,at:'20:00',s:idleOf(kind),fired:false,...o});
 let tiles=[newTile('clock'),newTile('down',{color:1})];
@@ -578,14 +577,12 @@ $('ePrev').onclick=()=>{moveTile(editing,tiles.indexOf(editing)-1);order()};$('e
 $('eDel').onclick=()=>{tiles.splice(tiles.indexOf(editing),1);endEdit();saveTiles();renderTiles()};
 $('board').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'&&!$('editor').hidden){e.preventDefault();endEdit()}});
 // 開け閉め。閉じても、タイマーは止めない
-const PIP='documentPictureInPicture'in window;
-const tilesLabel=()=>{$('tiles').textContent=$('board').hidden?J(PIP?'タイルを小窓で開く':'タイルを表示する',PIP?'Open tiles in a small window':'Show tiles'):J('タイルを閉じる','Close the tiles')};
-const closeTiles=()=>{$('board').hidden=true;endEdit();document.body.append($('board'));tilesLabel()};
-$('tiles').onclick=async()=>{
+const tilesLabel=()=>{$('tiles').textContent=$('board').hidden?J('タイルを表示する','Show tiles'):J('タイルを閉じる','Close the tiles')};
+const closeTiles=()=>{$('board').hidden=true;endEdit();tilesLabel()};
+$('tiles').onclick=()=>{
   audio();
-  if(!$('board').hidden){if($('board').ownerDocument!==document)documentPictureInPicture.window.close();else closeTiles();return}
-  if(PIP){const w=await openMini($('board'),{width:460,height:220},closeTiles);w.addEventListener('resize',drawTiles);w.setInterval(tick,100)} // 裏に回ったページは間引かれるので、見えている小窓からも動かす
-  $('board').hidden=false;tilesLabel();renderTiles();
+  if(!$('board').hidden){closeTiles();return}
+  $('board').hidden=false;tilesLabel();renderTiles();$('board').scrollIntoView({block:'nearest'});
 };
 tilesLabel();
 const tick=()=>{draw();drawTiles()};
