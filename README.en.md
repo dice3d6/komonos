@@ -45,13 +45,13 @@ Just open it in a browser. There is nothing to install for the tool itself.
 | `index.html` | Contents. Choose what to use here |
 | `tournament-draw.html` | Tournament Draw |
 | `group-box-draw.html` | Group Box Draw |
-| `drum-pickup.html` | Topic Pickup |
+| `drum-pickup.html` | Topic Picker |
 | `dice.html` | Dice |
 | `clock-timer.html` | Clock & Timer |
 
 - “Try with sample images” on the contents page adds an “Add sample images” button; otherwise the same as “Open”
 - Tournament Draw and Group Box Draw share `draw.html`, which does the actual work
-- Both draws and Topic Pickup share the drum in `drum.js`
+- Both draws and Topic Picker share the drum in `drum.js`
 
 Language:
 

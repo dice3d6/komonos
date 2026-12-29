@@ -2,11 +2,11 @@
 
 [日本語](../manual.md)
 
-How to use “Tournament Draw”, “Group Box Draw”, “Topic Pickup”, “Dice” and “Clock & Timer”.
+How to use “Tournament Draw”, “Group Box Draw”, “Topic Picker”, “Dice” and “Clock & Timer”.
 
 - **Tournament Draw** — Draws a knockout tournament for 2 to 512 players and records the results
 - **Group Box Draw** — Splits players into groups ([Group Box Draw](#group-box-draw))
-- **Topic Pickup** — Spins the drum to pick one item ([Topic Pickup](#topic-pickup))
+- **Topic Picker** — Spins the drum to pick one item ([Topic Picker](#topic-picker))
 - **Dice** — Rolls dice with words or numbers ([Dice](#dice))
 - **Clock & Timer** — Shows the time or the time left in large digits ([Clock & Timer](#clock--timer))
 
@@ -360,14 +360,14 @@ When the podium appears:
 - **Videos and screenshots** — For the open stage. A stage that only merged groups has no draw, so screenshots only
 - **＊ and redraws** — Only those of the open stage
 
-## Topic Pickup
+## Topic Picker
 
 Spins the drum to pick one item and shows it across the whole screen. It starts with 100 conversation topics.
 
 1. Press “Spin the drum” or the space bar
 2. Click the screen or press Esc to close the enlarged item. You can also just spin again
 
-![The Topic Pickup screen](images/drum_pickup.jpg)
+![The Topic Picker screen](images/drum_pickup.jpg)
 
 - Rewrite the contents under “Items” (one per line, 2 to 512). Topics, names, anything works
 - Your items are still there the next time. To get the topics back, press “Load the 100 topics” (hidden while they are already loaded)
@@ -656,6 +656,6 @@ Is it required?
 
 ## Using it offline
 
-- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Topic Pickup needs `drum-pickup.html` and `drum.js`. Dice needs only `dice.html`. Everything works without the internet, including video export
+- Runs from `draw.html` with `drum.js` in the same folder (opened directly, `draw.html` is Tournament Draw). Topic Picker needs `drum-pickup.html` and `drum.js`. Dice needs only `dice.html`. Everything works without the internet, including video export
 - To use the contents page and Group Box Draw as well, keep the whole folder
 - Designed for computers. Smartphones are not supported
